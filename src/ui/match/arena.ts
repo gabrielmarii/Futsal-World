@@ -182,6 +182,10 @@ export class Arena {
   /** Lado atacado pela pessoa, para a câmera de fundo. */
   back: 1 | -1 = 1;
   marked = new Set<number>();
+  /** Modo jogador: câmera mais perto da bola, e o anel branco em quem recebe o passe. */
+  play = false; aim = 0;
+  /** A câmera olha a quadra de lado ou por trás do gol? Define para onde o direcional leva. */
+  get fromEnd() { return this.portrait || this.mode === 'fundo'; }
   /** Segundos que faltam do passeio de câmera pela abertura. */
   intro = 0;
 
@@ -460,7 +464,7 @@ export class Arena {
     for (const a of f.a) {
       const key = `${a.id}${a.gk ? 'g' : ''}`; let d = this.dolls.get(key);
       if (!d) { const p = this.players.get(a.id); if (!p) continue; d = new Doll(p, this.kit[a.side], a.gk, this.shadow); this.dolls.set(key, d); this.scene.add(d.root); }
-      d.used = true; d.pose(a, dt); const top = this.mode === 'prancheta' && !replay; d.ring.visible = this.marked.has(a.id) && !replay && !top; d.disc.visible = top; d.body.visible = !top; d.disc.rotation.y = this.portrait ? -this.back * Math.PI / 2 : 0;
+      d.used = true; d.pose(a, dt); const top = this.mode === 'prancheta' && !replay; const aimed = this.play && a.id === this.aim; d.ring.visible = (aimed || this.marked.has(a.id)) && !replay && (!top || this.play); (d.ring.material as THREE.MeshBasicMaterial).color.set(aimed ? '#ffffff' : '#ffd02e'); d.ring.scale.setScalar(top ? 2.1 : this.play && !aimed ? 1.25 : 1); d.disc.visible = top; d.body.visible = !top; d.disc.rotation.y = this.portrait ? -this.back * Math.PI / 2 : 0;
     }
     for (const d of this.dolls.values()) d.root.visible = d.used;
     const px = this.ball.position.x, pz = this.ball.position.z;
@@ -478,11 +482,11 @@ export class Arena {
     if (this.orbit) { const t = this.uni.t.value * 0.05; p.set(Math.sin(t) * 17, 7.5, 13 + Math.cos(t) * 5); l.set(bx * 0.4, 0.8, -1); fov = 44; } else if (replay === 3) { const t = this.pageT; p.set(-13 + t * 0.8, 4.4, 7.5); l.set(0, this.portrait ? 11.2 : 12.2, 0); fov = this.portrait ? 74 : 56; } else if (replay === 2) { const e = Math.sign(f.bx || 1); p.set(e * 23.2, 2.7, bz * 0.25 + 1.6); l.set(e * 12, 0.7, bz * 0.6); fov = 52; } else if (replay) { const e = Math.sign(f.bx || 1); p.set(e * 11.5, 2.4, 9); l.set(e * 18, 0.9, bz * 0.7); fov = 42; } else if (this.mode === 'prancheta') {
       if (this.portrait) { p.set(0.01, 46 / Math.min(1, c.aspect * 1.75), 0); c.up.set(this.back, 0, 0); } else { p.set(0, Math.max(33, 62 / c.aspect), 0.01); c.up.set(0, 1, 0); }
       l.set(0, 0, 0);
-    } else if (this.mode === 'fundo' || (this.portrait && this.mode === 'tv')) { const b = this.back; p.set(bx * 0.75 - b * (this.portrait ? 17 : 15), this.portrait ? 12.5 : 8.5, bz * 0.45); l.set(bx * 0.85 + b * 4, 0, bz * 0.62); fov = this.portrait ? 50 : 44; } else { p.set(bx * 0.62, 10.8, 21.5 + bz * 0.12); l.set(bx * 0.8, 0.2, -0.6 + bz * 0.3); fov = c.aspect > 1.9 ? 32 : 36; }
+    } else if (this.mode === 'fundo' || (this.portrait && this.mode === 'tv')) { const b = this.back; p.set(bx * 0.75 - b * (this.portrait ? 17 : 15), this.portrait ? 12.5 : 8.5, bz * 0.45); l.set(bx * 0.85 + b * 4, 0, bz * 0.62); fov = this.portrait ? 50 : 44; } else { p.set(bx * (this.play ? 0.8 : 0.62), 10.8, 21.5 + bz * 0.12); l.set(bx * (this.play ? 0.9 : 0.8), 0.2, -0.6 + bz * (this.play ? 0.45 : 0.3)); fov = (c.aspect > 1.9 ? 32 : 36) - (this.play ? 6 : 0); }
     if (this.mode !== 'prancheta' || replay || this.orbit) c.up.set(0, 1, 0);
     const opening = this.intro > 0 && this.mode !== 'prancheta' && !replay;
     if (opening) { const t = 1 - this.intro / INTRO, e = t * t * (3 - 2 * t); p.set(-22 + 7 * e, 7.6 - e * 1.2, 11.5); l.set(10, 6.2 - e * 4.2, this.panel ? -3 : -9); fov = this.portrait ? 78 : this.panel ? 60 : 52; this.intro -= dt; if (this.intro <= 0) this.first = true; }
-    const k = opening || (this.first && this.intro <= 0) || this.mode === 'prancheta' ? 1 : Math.min(1, dt * (replay ? 4 : 2.4));
+    const k = opening || (this.first && this.intro <= 0) || this.mode === 'prancheta' ? 1 : Math.min(1, dt * (replay ? 4 : this.play ? 3.2 : 2.4));
     this.pos.lerp(p, k); this.look.lerp(l, k); if (!opening && this.intro <= 0) this.first = false;
     this.shake = Math.max(0, this.shake - dt);
     c.position.copy(this.pos); if (this.shake > 0 && this.mode !== 'prancheta') { c.position.x += Math.sin(this.shake * 70) * this.shake * 0.12; c.position.y += Math.cos(this.shake * 60) * this.shake * 0.12; }

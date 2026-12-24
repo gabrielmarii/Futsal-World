@@ -9,6 +9,7 @@ import type { Squad } from '../../engine/types';
 import { useGame } from '../../store/game';
 import { Backdrop } from '../App';
 import { Bar, Crest, day } from '../kit';
+import { ModePick } from '../match/Pilot';
 import { stageLine } from './Central';
 import { Court, FORMS, PRESSES } from './Team';
 
@@ -23,7 +24,7 @@ export function Pre() {
     <div className="page pre"><Backdrop />
       <div className="phead"><button className="btn" onClick={() => go('hub')}>Voltar</button><div><h1>{stageLine(f)}</h1><p className="dim">{day(c.slots[c.slotIndex].date, { weekday: 'long', day: 'numeric', month: 'long' })}, {CLUB[f.home].arena}. Público esperado: {people.toLocaleString('pt-BR')}</p></div></div>
       <Versus a={home} b={away} />
-      <div className="row end foot"><button className="btn" onClick={() => { setTab('elenco'); go('hub'); }}>Mudar o time</button><button className="cta big" data-first="" onClick={begin}>Entrar em quadra</button></div>
+      <div className="row end foot"><ModePick /><button className="btn" onClick={() => { setTab('elenco'); go('hub'); }}>Mudar o time</button><button className="cta big" data-first="" onClick={begin}>Entrar em quadra</button></div>
     </div>
   );
 }
@@ -39,7 +40,7 @@ export function Friendly() {
     <div className="page pre" style={{ '--club': CLUB[h].c[0] } as React.CSSProperties}><Backdrop />
       <div className="phead"><button className="btn" onClick={() => go('titulo')}>Voltar</button><h1>Amistoso</h1>{sel(h, setH, a, 'Seu time')}{sel(a, setA, h, 'Adversário')}</div>
       <Versus a={home} b={away} />
-      <div className="row end foot"><button className="cta big" data-first="" onClick={() => play(new MatchSim({ home, away, seed, user: 0 }))}>Entrar em quadra</button></div>
+      <div className="row end foot"><ModePick /><button className="cta big" data-first="" onClick={() => play(new MatchSim({ home, away, seed, user: 0 }))}>Entrar em quadra</button></div>
     </div>
   );
 }
