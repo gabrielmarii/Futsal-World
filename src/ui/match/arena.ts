@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Club } from '../../data/clubs';
-import { useCrests } from '../../store/crests';
+import { crestFor3D } from '../../store/crests';
 import type { Agent, MatchSim } from '../../engine/match/sim';
 import type { Player } from '../../engine/types';
 import { HAIR, SKIN } from './looks';
@@ -132,8 +132,8 @@ function courtTexture(home: Club) {
     for (const x of [5, 10]) { g.beginPath(); g.moveTo(X(d * x), Y(-9.6)); g.lineTo(X(d * x), Y(-10.4)); g.stroke(); }
   }
   g.font = `800 ${2.1 * S}px "Saira Condensed", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(255,255,255,.92)';
-  const own = useCrests.getState().imgs[home.id];
-  if (own) g.drawImage(own, X(-2.3), Y(2.3), 4.6 * S, 4.6 * S); else g.fillText(home.short, X(0), Y(0) + 0.1 * S);
+  const own = crestFor3D(home.id);
+  if (own) g.drawImage(own, X(-2.45), Y(2.45), 4.9 * S, 4.9 * S); else g.fillText(home.short, X(0), Y(0) + 0.1 * S);
   g.font = `700 ${1 * S}px "Saira Condensed", sans-serif`; g.fillText(v?.apronText ?? home.city.toUpperCase(), X(0), Y(-11.6)); 
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
@@ -141,7 +141,7 @@ function courtTexture(home: Club) {
 function boardTexture(home: Club, away: Club) {
   const c = document.createElement('canvas'); c.width = 2048; c.height = 64;
   const g = c.getContext('2d')!;
-  const imgs = useCrests.getState().imgs, own = [, imgs[home.id], , , imgs[away.id]];
+  const own = [, crestFor3D(home.id), , , crestFor3D(away.id)];
   const xs: [string, string, string][] = [['FUTSAL WORLD', '#0b1c4a', '#ffd02e'], [home.name.toUpperCase(), home.c[0], lum(home.c[0]) > 0.35 ? '#10131c' : '#fff'], ['QUADRA FORTE', '#f4f6fa', '#1447d4'], ['CAFÉ SERRANO', '#5a2d16', '#ffe9c4'], [away.name.toUpperCase(), away.c[0], lum(away.c[0]) > 0.35 ? '#10131c' : '#fff'], ['BANCO PRUMO', '#0c8f7a', '#fff']];
   const w = 2048 / xs.length;
   xs.forEach(([t, b, f], i) => { g.fillStyle = b; g.fillRect(i * w, 0, w, 64); g.fillStyle = f; g.font = '800 44px "Saira Condensed", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; const e = own[i], room = w - (e ? 88 : 24), tw = Math.min(room, g.measureText(t).width); g.fillText(t, i * w + w / 2 + (e ? 32 : 0), 35, room); if (e) g.drawImage(e, i * w + w / 2 - tw / 2 - 32, 4, 56, 56); });
@@ -356,9 +356,11 @@ export class Arena {
     // telão de quatro faces, mais estreito embaixo, preso a uma armação
     const c = document.createElement('canvas'); c.width = 1024; c.height = 440; this.panel = c;
     this.panelTex = new THREE.CanvasTexture(c); this.panelTex.colorSpace = THREE.SRGBColorSpace; this.teams = [home, away];
-    const scr = new THREE.MeshBasicMaterial({ map: this.panelTex, fog: false }), dark = mat('#0b0b0d'), under = document.createElement('canvas'); under.width = under.height = 256;
-    const ug = under.getContext('2d')!; ug.fillStyle = '#0c0c0e'; ug.fillRect(0, 0, 256, 256); ug.strokeStyle = '#c01a24'; ug.lineWidth = 5; for (let i = 0; i < 18; i++) { const an = i * 0.349, l = i % 2 ? 92 : 118; ug.beginPath(); ug.moveTo(128 + Math.cos(an) * 60, 128 + Math.sin(an) * 60); ug.lineTo(128 + Math.cos(an + 0.12) * l, 128 + Math.sin(an + 0.12) * l); ug.stroke(); }
-    const own = useCrests.getState().imgs[home.id]; if (own) ug.drawImage(own, 72, 72, 112, 112); else { ug.fillStyle = '#ffffff'; ug.font = '800 64px "Saira Condensed", sans-serif'; ug.textAlign = 'center'; ug.textBaseline = 'middle'; ug.fillText(home.short, 128, 134); }
+    const scr = new THREE.MeshBasicMaterial({ map: this.panelTex, fog: false }), dark = mat('#0b0b0d'), under = document.createElement('canvas'); under.width = under.height = 512;
+    const ug = under.getContext('2d')!; ug.fillStyle = '#0c0c0e'; ug.fillRect(0, 0, 512, 512); ug.fillStyle = '#c01a24';
+    // raios em volta do escudo, como no fundo do telão de verdade
+    for (let i = 0; i < 20; i++) { const an = (i / 20) * Math.PI * 2, l = i % 2 ? 196 : 246, h = 0.05; ug.beginPath(); ug.moveTo(256 + Math.cos(an - h) * 150, 256 + Math.sin(an - h) * 150); ug.lineTo(256 + Math.cos(an + 0.1) * l, 256 + Math.sin(an + 0.1) * l); ug.lineTo(256 + Math.cos(an + h) * 150, 256 + Math.sin(an + h) * 150); ug.fill(); }
+    const own = crestFor3D(home.id); if (own) ug.drawImage(own, 106, 106, 300, 300); else { ug.fillStyle = '#ffffff'; ug.font = '800 150px "Saira Condensed", sans-serif'; ug.textAlign = 'center'; ug.textBaseline = 'middle'; ug.fillText(home.short, 256, 266); }
     const ut = new THREE.CanvasTexture(under); ut.colorSpace = THREE.SRGBColorSpace;
     const bg = new THREE.BoxGeometry(9.2, 3.9, 9.2), bp = bg.attributes.position; for (let i = 0; i < bp.count; i++) if (bp.getY(i) < 0) { bp.setX(i, bp.getX(i) * 0.93); bp.setZ(i, bp.getZ(i) * 0.93); }
     const cube = new THREE.Mesh(bg, [scr, scr, dark, new THREE.MeshBasicMaterial({ map: ut }), scr, scr]); cube.position.set(0, 11.6, 0); this.tv.add(cube); this.rig.add(this.tv);
@@ -386,11 +388,11 @@ export class Arena {
   }
   private paint() {
     if (!this.panel) return;
-    const g = this.panel.getContext('2d')!, imgs = useCrests.getState().imgs, F = '"Saira Condensed", sans-serif'; g.fillStyle = '#0a0a0c'; g.fillRect(0, 0, 1024, 440); g.textAlign = 'center'; g.textBaseline = 'middle';
+    const g = this.panel.getContext('2d')!, F = '"Saira Condensed", sans-serif'; g.fillStyle = '#0a0a0c'; g.fillRect(0, 0, 1024, 440); g.textAlign = 'center'; g.textBaseline = 'middle';
     if (this.page % 2) {
-      const e = imgs[this.teams[0].id], x = e ? 372 : 512; g.fillStyle = '#ffffff'; g.font = `800 176px ${F}`; VENUES[this.teams[0].id].phrases[(this.page - 1) / 2].forEach((t, i) => g.fillText(t, x, 140 + i * 172, e ? 660 : 940)); if (e) g.drawImage(e, 716, 90, 260, 260);
+      const e = crestFor3D(this.teams[0].id), x = e ? 372 : 512; g.fillStyle = '#ffffff'; g.font = `800 176px ${F}`; VENUES[this.teams[0].id].phrases[(this.page - 1) / 2].forEach((t, i) => g.fillText(t, x, 140 + i * 172, e ? 660 : 940)); if (e) g.drawImage(e, 716, 90, 260, 260);
     } else {
-      this.teams.forEach((t, i) => { const x = i ? 824 : 200, e = imgs[t.id]; if (e) g.drawImage(e, x - 95, 22, 190, 190); else { g.fillStyle = t.c[0]; g.fillRect(x - 130, 48, 260, 136); g.fillStyle = lum(t.c[0]) > 0.35 ? '#10131c' : '#fff'; g.font = `800 112px ${F}`; g.fillText(t.short, x, 122, 240); } g.fillStyle = '#ffffff'; g.font = `800 210px ${F}`; g.fillText(String(this.score[i]), x, 326); });
+      this.teams.forEach((t, i) => { const x = i ? 824 : 200, e = crestFor3D(t.id); if (e) g.drawImage(e, x - 95, 22, 190, 190); else { g.fillStyle = t.c[0]; g.fillRect(x - 130, 48, 260, 136); g.fillStyle = lum(t.c[0]) > 0.35 ? '#10131c' : '#fff'; g.font = `800 112px ${F}`; g.fillText(t.short, x, 122, 240); } g.fillStyle = '#ffffff'; g.font = `800 210px ${F}`; g.fillText(String(this.score[i]), x, 326); });
       g.fillStyle = '#ffd02e'; g.font = `800 110px ${F}`; g.fillText('x', 512, 326); g.font = `800 64px ${F}`; g.fillText('AO VIVO', 512, 122);
     }
     this.panelTex!.needsUpdate = true;
