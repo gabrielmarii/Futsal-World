@@ -19,18 +19,24 @@ export interface Tier {
   /** Parede da frente da arquibancada e grade por cima. */
   base: string; rail?: string; fence?: boolean;
   crowd?: number;
+  /** Trecho mais baixo, com patamar no alto: de x a x, só as primeiras filas. */
+  cut?: [number, number, number];
+  /** Grade no chão, em vez de sobre a mureta, e corrimão nas pontas. */
+  railFloor?: boolean; sideRail?: boolean;
 }
 export interface Wall {
   c: string;
   /** Faixas pintadas: altura, espessura e cor. */
   bands?: [number, number, string][];
   brick?: string;
+  /** Placas de concreto: cor das juntas horizontais. */
+  panels?: string;
   /** Janelas em fita ou blocos vazados. */
-  win?: { y: number; h: number; c: string; frame: string; kind?: 'vidro' | 'cobogo'; step?: number };
+  win?: { y: number; h: number; c: string; frame: string; kind?: 'vidro' | 'cobogo' | 'grade'; step?: number };
   cols?: [number, string];
 }
 /** Placa, faixa ou letreiro. `x` a partir do centro do lado, `y` do meio da peça. Sem fundo, só a letra. */
-export interface Sign { side: Side4; x: number; y: number; w: number; h: number; t: string; bg?: string; ink: string; at?: 'parede' | 'grade' | number }
+export interface Sign { side: Side4; x: number; y: number; w: number; h: number; t: string; bg?: string; ink: string; at?: 'parede' | 'grade' | number; art?: 'camisa' | 'brasil' | 'sao-paulo' | 'sorocaba' }
 export interface Venue {
   /** Piso: taco (matiz, saturação e luz) ou placa colorida. */
   court: Taco | string;
@@ -43,7 +49,7 @@ export interface Venue {
   sides: Partial<Record<Side4, Tier[]>>;
   corners?: boolean;
   wall: Wall; ends?: Partial<Record<Side4, Partial<Wall>>>;
-  roof: { kind: 'arco' | 'aguas' | 'plano' | 'cupula'; h: number; up: number; c: string; steel: string; truss?: number; sky?: string; lamp?: string; lamps?: [number, number] };
+  roof: { kind: 'arco' | 'aguas' | 'plano' | 'cupula'; h: number; up: number; c: string; steel: string; truss?: number; grid?: boolean; sky?: string; lamp?: string; lamps?: [number, number] };
   screen?: 'telao' | 'cubo' | { side: Side4; x: number; y: number; w: number };
   signs?: Sign[];
   phrases?: string[][];
@@ -94,6 +100,12 @@ const corinthians = (...aisles: number[]): Tier => ({
   },
 });
 
+/** Cadeiras da Arena Sorocaba: vermelhas embaixo, amarelas em cima, misturadas no caminho. */
+const sorocaba: Tier = {
+  rows: 12, y: 0.95, step: '#b4ada0', aisle: '#c6c0b3', base: '#b4ada0', rail: '#eeb111', railFloor: true, sideRail: true, crowd: 0.42,
+  seat: (x, row) => { const h = Math.sin(Math.round(x * 10) * 12.98 + row * 78.23) * 43758.5; return h - Math.floor(h) < (row - 0.5) / 10 ? '#f3c312' : '#d42a20'; },
+};
+
 export const VENUES: Record<string, Venue> = {
   // Ginásio Poliesportivo Wlamir Marques, a partir das fotos e do vídeo de referência
   corinthians: {
@@ -130,12 +142,21 @@ export const VENUES: Record<string, Venue> = {
       { side: 'fundo', x: 0, y: 8.6, w: 9, h: 1.2, t: 'CALDEIRÃO DO GALO', bg: '#ffffff', ink: '#b3152e' }, { side: 'fundo', x: -13, y: 8.6, w: 5, h: 1.1, t: 'ERECHIM', bg: '#0f7a45', ink: '#ffffff' }, { side: 'fundo', x: 13, y: 8.6, w: 5, h: 1.1, t: 'ATLÂNTICO', bg: '#b3152e', ink: '#ffffff' },
     ],
   },
+  // Arena Sorocaba, pelas fotos de referência e pela quadra azul-clara de 2026
   magnus: {
-    court: '#2b9bd6', apron: '#25344f', centre: ['#e9e6da', '#e9e6da'], ink: '#b3202c', under: '#b5a88f', night: '#23231f',
-    sides: round([{ rows: 11, y: 1.5, step: '#b9ac94', seat: (x, r, s) => (r > 8 ? mix('#d8281f', '#f2c41c', '#d8281f', '#d8281f') : mix('#f2c41c', '#d8281f'))(x, r, s), aisles: A3, aisle: '#cbbfa8', base: '#b3a68d', rail: '#e9b21a' }]), corners: true,
-    wall: { c: '#a39d90', win: { y: 7.6, h: 2.6, c: '#dce6ea', frame: '#7d786d', step: 2.4 }, cols: [9, '#8d8779'] },
-    roof: { kind: 'arco', h: 11.5, up: 3.6, c: '#bdb9ae', steel: '#8b887e', truss: 0.8 },
-    signs: [{ side: 'direita', x: 0, y: 8, w: 9, h: 2, t: 'ARENA SOROCABA', bg: '#f4f1e8', ink: '#1b2a6b' }],
+    court: '#1f9ad6', apron: '#1b2436', centre: ['#e8702e', '#ffffff'], under: '#aea799', night: '#23231f',
+    sides: {
+      ...long([{ ...sorocaba, aisles: [-16.4, -8.2, 0, 8.2, 16.4], cut: [-8.2, 8.2, 5] }]),
+      esquerda: [{ ...sorocaba, aisles: [0] }], direita: [{ ...sorocaba, aisles: [0] }],
+    },
+    wall: { c: '#a59d8d', panels: '#857e70', win: { y: 9, h: 5.4, c: '#f1ecd6', frame: '#a39c89', kind: 'grade' }, cols: [6.4, '#8d8677'] },
+    roof: { kind: 'plano', h: 14, up: 0.4, c: '#8d99a6', steel: '#8b8371', truss: 1.8, grid: true, lamps: [18, 2] },
+    signs: [
+      { side: 'fundo', x: 3.4, y: 8, w: 3, h: 3.4, t: '12', ink: '#17181c', art: 'camisa' }, { side: 'fundo', x: -4, y: 7.4, w: 6.6, h: 1.8, t: 'SOROCABA', bg: '#17181c', ink: '#f2c41c' },
+      { side: 'fundo', x: -14, y: 9, w: 6, h: 1.7, t: 'ARENA SOROCABA', bg: '#17181c', ink: '#ffffff' }, { side: 'fundo', x: 14, y: 9, w: 6, h: 1.7, t: 'MAGNUS FUTSAL', bg: '#17181c', ink: '#f2c41c' },
+      { side: 'fundo', x: -5, y: 11.4, w: 1.7, h: 2.4, t: '', ink: '', art: 'sao-paulo', at: -8 }, { side: 'fundo', x: 0, y: 11.4, w: 1.7, h: 2.4, t: '', ink: '', art: 'brasil', at: -8 }, { side: 'fundo', x: 5, y: 11.4, w: 1.7, h: 2.4, t: '', ink: '', art: 'sorocaba', at: -8 },
+    ],
+    screen: { side: 'direita', x: -9.2, y: 8, w: 4.6 },
   },
   jaragua: {
     court: [36, 48, 61], apron: '#17181c', centre: ['#e8641b', '#f2f2f2'], under: '#1f3fc4', night: '#1a1d20',

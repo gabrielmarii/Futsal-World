@@ -55,7 +55,12 @@ function wallTexture(w: Wall, len: number, high: number) {
     for (let j = 0; j * 0.4 < high; j++) { g.fillRect(0, Y(j * 0.4), c.width, 1); for (let x = (j % 2) * 0.4; x < len; x += 0.8) g.fillRect(x * S, Y(j * 0.4 + 0.4), 1, 0.4 * S); }
     g.globalAlpha = 1;
   }
-  if (w.win) {
+  if (w.panels) { g.fillStyle = w.panels; for (let y = 1.2; y < high; y += 1.2) g.fillRect(0, Y(y), c.width, 1.5); }
+  if (w.win?.kind === 'grade') {
+    // vidro contínuo em malha fina
+    const { y, h, c: glass, frame } = w.win; g.fillStyle = glass; g.fillRect(0, Y(y + h), c.width, h * S); g.fillStyle = frame;
+    for (let x = 0; x < len; x += 0.8) g.fillRect(x * S, Y(y + h), 1.2, h * S); for (let k = 0; k <= h; k += 0.6) g.fillRect(0, Y(y + k), c.width, 1.2);
+  } else if (w.win) {
     const { y, h, c: glass, frame, kind, step = 2 } = w.win;
     for (let x = 0.3; x < len - 0.3; x += step) {
       if (kind === 'cobogo') {
@@ -71,27 +76,46 @@ function wallTexture(w: Wall, len: number, high: number) {
   }
   if (w.cols) { g.fillStyle = w.cols[1]; for (let x = w.cols[0] / 2; x < len; x += w.cols[0]) g.fillRect((x - 0.25) * S, 0, 0.5 * S, c.height); }
   // sombra junto ao teto e ao piso
-  const s = g.createLinearGradient(0, 0, 0, c.height); s.addColorStop(0, 'rgba(0,0,0,.38)'); s.addColorStop(0.45, 'rgba(0,0,0,0)'); s.addColorStop(0.9, 'rgba(0,0,0,0)'); s.addColorStop(1, 'rgba(0,0,0,.25)'); g.fillStyle = s; g.fillRect(0, 0, c.width, c.height);
+  const s = g.createLinearGradient(0, 0, 0, c.height); s.addColorStop(0, w.win?.kind === 'grade' ? 'rgba(0,0,0,.05)' : 'rgba(0,0,0,.38)'); s.addColorStop(0.45, 'rgba(0,0,0,0)'); s.addColorStop(0.9, 'rgba(0,0,0,0)'); s.addColorStop(1, 'rgba(0,0,0,.25)'); g.fillStyle = s; g.fillRect(0, 0, c.width, c.height);
   return texture(c);
+}
+
+/** Bandeiras penduradas e a camisa gigante. */
+function emblem(g: CanvasRenderingContext2D, art: NonNullable<Sign['art']>, w: number, h: number) {
+  const box = (c: string, x: number, y: number, a: number, b: number) => { g.fillStyle = c; g.fillRect(x * w, y * h, a * w, b * h); }, shape = (c: string, ...p: number[][]) => { g.fillStyle = c; g.beginPath(); p.forEach(([x, y]) => g.lineTo(x * w, y * h)); g.fill(); };
+  if (art === 'camisa') { shape('#17181c', [0.24, 0.04], [0, 0.24], [0.14, 0.4], [0.26, 0.32], [0.74, 0.32], [0.86, 0.4], [1, 0.24], [0.76, 0.04]); shape('#e9a51c', [0.3, 0.03], [0.24, 0.12], [0.24, 0.98], [0.76, 0.98], [0.76, 0.12], [0.7, 0.03], [0.5, 0.1]); }
+  else if (art === 'brasil') { box('#0f8a3c', 0, 0, 1, 1); shape('#f7d116', [0.5, 0.08], [0.9, 0.5], [0.5, 0.92], [0.1, 0.5]); g.fillStyle = '#1b2f86'; g.beginPath(); g.arc(w / 2, h / 2, w * 0.23, 0, 7); g.fill(); }
+  else if (art === 'sao-paulo') { for (let i = 0; i < 9; i++) box(i % 2 ? '#ffffff' : '#17181c', i / 9, 0, 1 / 9 + 0.01, 1); box('#d3202f', 0, 0, 0.45, 0.32); g.fillStyle = '#ffffff'; g.beginPath(); g.arc(w * 0.22, h * 0.16, w * 0.15, 0, 7); g.fill(); }
+  else { box('#e0a81c', 0, 0, 1, 1); shape('#c9302a', [0, 0], [1, 0], [1, 1]); g.fillStyle = '#f0e6d0'; g.beginPath(); g.arc(w / 2, h / 2, w * 0.2, 0, 7); g.fill(); }
 }
 
 function signMesh(s: Sign) {
   const S = Math.min(72, 1400 / s.w), [c, g] = canvas(s.w * S, s.h * S);
+  if (s.art) emblem(g, s.art, c.width, c.height);
   if (s.bg) { g.fillStyle = s.bg; g.fillRect(0, 0, c.width, c.height); }
-  if (s.t) { g.fillStyle = s.ink; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `800 ${c.height * (s.bg ? 0.74 : 0.92)}px ${FONT}`; g.fillText(s.t, c.width / 2, c.height * 0.54, c.width * 0.94); }
-  return new THREE.Mesh(new THREE.PlaneGeometry(s.w, s.h), new THREE.MeshLambertMaterial({ map: texture(c), transparent: !s.bg, emissive: '#ffffff', emissiveMap: null, emissiveIntensity: 0 }));
+  if (s.t) { g.fillStyle = s.ink; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `800 ${c.height * (s.art ? 0.4 : s.bg ? 0.74 : 0.92)}px ${FONT}`; g.fillText(s.t, c.width / 2, c.height * 0.54, c.width * 0.94); }
+  return new THREE.Mesh(new THREE.PlaneGeometry(s.w, s.h), new THREE.MeshLambertMaterial({ map: texture(c), transparent: !s.bg, side: s.art ? THREE.DoubleSide : THREE.FrontSide }));
 }
 
 /** Frente da arquibancada: parede, grade, alambrado e degraus, no eixo local do lado. */
 export function tierBody(p: Paint, t: Tier, w: number, first: boolean) {
   const y = t.y ?? 1, z = -(t.z ?? 0), steps = Array.isArray(t.step) ? t.step : [t.step];
   for (let i = 0; i < t.rows; i++) {
-    p.box(w, STEP, ROW, 0, y + i * STEP, z - i * ROW, steps[i % steps.length]);
-    if (t.aisle) for (const a of t.aisles ?? []) for (const k of [0, 1]) p.box(1.1, STEP / 2, ROW / 2, a, y + i * STEP + STEP / 2 + (k ? STEP / 4 : -STEP / 8) + 0.02, z - i * ROW + (k ? -ROW / 4 : ROW / 4), t.aisle);
+    const cut = t.cut && i >= t.cut[2] ? t.cut : null;
+    for (const [a, b] of cut ? [[-w / 2, cut[0]], [cut[1], w / 2]] : [[-w / 2, w / 2]]) p.box(b - a, STEP, ROW, (a + b) / 2, y + i * STEP, z - i * ROW, steps[i % steps.length]);
+    if (t.aisle) for (const a of t.aisles ?? []) if (!cut || a <= cut[0] || a >= cut[1]) for (const k of [0, 1]) p.box(1.1, STEP / 2, ROW / 2, a, y + i * STEP + STEP / 2 + (k ? STEP / 4 : -STEP / 8) + 0.02, z - i * ROW + (k ? -ROW / 4 : ROW / 4), t.aisle);
   }
   const top = y + 0.15, low = first ? 0 : y - 0.75;
   if (y > 0.5) p.box(w, top - low, 0.1, 0, (top + low) / 2, z + 0.55, t.base);
-  if (t.rail) rail(p, w, top, z + 0.55, t.rail);
+  if (t.rail) rail(p, w, t.railFloor ? 0.1 : top, z + (t.railFloor ? 0.75 : 0.55), t.rail);
+  const at = (x: number, row: number, up: number) => new THREE.Vector3(x, y + STEP / 2 + row * STEP + up, z - row * ROW);
+  if (t.rail && t.sideRail) for (const x of [-w / 2, w / 2]) { for (const h of [0.5, 1]) p.bar(at(x, 0, h), at(x, t.rows - 0.5, h), 0.07, t.rail); for (let i = 0; i < t.rows; i += 2) p.bar(at(x, i, 0), at(x, i, 1), 0.06, t.rail); }
+  if (t.cut) {
+    // patamar atrás do trecho baixo, com grade e os lados fechados
+    const [a, b, r] = t.cut, m = (a + b) / 2, d = (t.rows - r) * ROW, h = y + r * STEP, zc = z - (r - 0.5) * ROW; p.box(b - a, 0.2, d, m, h - 0.1, zc - d / 2, steps[0]);
+    for (const x of [a, b]) for (let i = r; i < t.rows; i++) p.box(0.12, (i - r + 1) * STEP, ROW, x, h + ((i - r) * STEP) / 2 , z - i * ROW, t.base);
+    if (t.rail) { for (const k of [0.45, 0.9]) p.box(b - a, 0.05, 0.05, m, h + k, zc, t.rail); for (let x = a; x <= b + 0.01; x += (b - a) / 12) p.box(0.06, 0.92, 0.06, x, h + 0.46, zc, t.rail); }
+  }
 }
 function rail(p: Paint, w: number, y: number, z: number, c: string) {
   for (const h of [0.45, 0.9]) p.box(w, 0.05, 0.05, 0, y + h, z, c);
@@ -126,7 +150,9 @@ export function walls(v: Venue, into: (s: Side4) => THREE.Group) {
   const r = room(v), high = v.roof.h + v.roof.up;
   for (const s of ['fundo', 'frente', 'esquerda', 'direita'] as Side4[]) {
     const long = s === 'fundo' || s === 'frente', len = long ? r.x1 - r.x0 : r.z1 - r.z0, off = long ? (r.x0 + r.x1) / 2 : (r.z0 + r.z1) / 2;
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(len, high), new THREE.MeshLambertMaterial({ map: wallTexture({ ...v.wall, ...v.ends?.[s] }, len, high) }));
+    const map = wallTexture({ ...v.wall, ...v.ends?.[s] }, len, high), m = new THREE.Mesh(new THREE.PlaneGeometry(len, high), new THREE.MeshLambertMaterial({ map }));
+    // vidro grande deixa entrar luz do dia
+    if (v.wall.win?.kind === 'grade') Object.assign(m.material, { emissive: new THREE.Color('#ffffff'), emissiveMap: map, emissiveIntensity: 0.28 });
     m.position.set(s === 'fundo' ? off : s === 'frente' ? -off : s === 'esquerda' ? -off : off, high / 2, -depth(v, s)); into(s).add(m);
   }
 }
@@ -159,6 +185,8 @@ export function roof(v: Venue, rig: THREE.Group, near: THREE.Group, low: boolean
         const x = x0 + ((x1 - x0) * i) / count;
         seg.forEach(([a, b], k) => { p.bar(V(x, y(a) - 0.12, a), V(x, y(b) - 0.12, b), 0.16, R.steel); p.bar(V(x, y(a) - d, a), V(x, y(b) - d, b), 0.14, R.steel); if (!low) { const up = k % 2; p.bar(V(x, y(a) - (up ? d : 0.12), a), V(x, y(b) - (up ? 0.12 : d), b), 0.08, R.steel); } });
       }
+      // malha espacial: treliça também no sentido do comprimento
+      if (R.grid && !low) zs.forEach((z, i) => { if (i % 3 || (z > cut) !== front) return; p.box(x1 - x0, 0.12, 0.12, (x0 + x1) / 2, y(z) - d, z, R.steel); for (let k = 0; k < count * 2; k++) { const a = x0 + ((x1 - x0) * k) / (count * 2), b = x0 + ((x1 - x0) * (k + 1)) / (count * 2); p.bar(V(a, y(z) - (k % 2 ? d : 0.1), z), V(b, y(z) - (k % 2 ? 0.1 : d), z), 0.07, R.steel); } });
       zs.forEach((z, i) => { if (i % 2 === 0 && (z > cut) === front) p.box(x1 - x0, 0.1, 0.1, (x0 + x1) / 2, y(z) - 0.1, z, R.steel); });
       into.add(p.mesh());
     }

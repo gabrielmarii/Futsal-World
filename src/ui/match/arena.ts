@@ -280,7 +280,7 @@ export class Arena {
       const g = groups[side], w = width(v, side), p = new Paint();
       v.sides[side]?.forEach((t, level) => {
         const y = t.y ?? 1, z = -(t.z ?? 0), n = Math.floor((w / 2 - 0.35) / gap); tierBody(p, t, w, !level);
-        for (let i = 0; i < t.rows; i++) for (let k = -n; k <= n; k++) { const x = k * gap; if (!t.aisles?.some((a) => Math.abs(a - x) < 0.75)) sit(g, t, side, x, y + 0.28 + i * STEP, z - i * ROW, i); }
+        for (let i = 0; i < t.rows; i++) for (let k = -n; k <= n; k++) { const x = k * gap; if (!t.aisles?.some((a) => Math.abs(a - x) < 0.75) && !(t.cut && i >= t.cut[2] && x > t.cut[0] && x < t.cut[1])) sit(g, t, side, x, y + 0.28 + i * STEP, z - i * ROW, i); }
         if (t.fence && !low) g.add(chainLink(w, y + 0.15, 4.2));
       });
       g.add(p.mesh());
