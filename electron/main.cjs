@@ -10,6 +10,13 @@ function open() {
     icon: path.join(__dirname, '..', 'dist', 'icon-512.png'),
     webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false },
   });
+  // deixa o jogo ler as imagens do pacote de escudos que a pessoa carregar; só imagens
+  win.webContents.session.webRequest.onHeadersReceived({ urls: ['https://*/*'] }, (d, done) => {
+    const h = d.responseHeaders ?? {}, k = Object.keys(h).find((x) => x.toLowerCase() === 'content-type');
+    if (!k || !h[k][0].startsWith('image/')) return done({});
+    for (const x of Object.keys(h)) if (x.toLowerCase() === 'access-control-allow-origin') delete h[x];
+    done({ responseHeaders: { ...h, 'Access-Control-Allow-Origin': ['*'] } });
+  });
   Menu.setApplicationMenu(null);
   win.once('ready-to-show', () => { win.maximize(); win.show(); });
   win.webContents.on('before-input-event', (e, i) => {

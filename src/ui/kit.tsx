@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { CLUB } from '../data/clubs';
 import { ovr } from '../engine/players';
+import { useCrests } from '../store/crests';
 import type { Player } from '../engine/types';
 import { HAIR, SKIN } from './match/looks';
 
@@ -8,9 +9,10 @@ export const money = (v: number) => (Math.abs(v) >= 1e6 ? `R$ ${(v / 1e6).toLoca
 export const day = (iso: string, o: Intl.DateTimeFormatOptions = { weekday: 'short', day: '2-digit', month: 'short' }) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('pt-BR', { timeZone: 'UTC', ...o }).replaceAll('.', '');
 const light = (h: string) => { const n = parseInt(h.slice(1), 16); return ((n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11) / 255 > 0.55; };
 
-/** Escudo genérico nas cores do clube. */
+/** Escudo carregado pela pessoa ou, sem ele, o desenho genérico nas cores do clube. */
 export function Crest({ id, size = 40 }: { id: string; size?: number }) {
-  const c = CLUB[id], [a, b, d] = c.c, ink = light(a) ? '#10131c' : '#fff', k = `cr${useId()}`;
+  const c = CLUB[id], [a, b, d] = c.c, ink = light(a) ? '#10131c' : '#fff', k = `cr${useId()}`, own = useCrests((s) => s.imgs[id]);
+  if (own) return <img className="crest" src={own.src} width={size} height={size} alt={c.name} draggable={false} />;
   const shape = { escudo: 'M50 4 L92 14 V52 C92 76 72 90 50 97 C28 90 8 76 8 52 V14 Z', redondo: 'M50 4 A46 46 0 1 1 49.9 4 Z', losango: 'M50 2 L95 32 L82 84 L50 98 L18 84 L5 32 Z', faixa: 'M10 6 H90 V58 C90 78 70 90 50 97 C30 90 10 78 10 58 Z' }[c.crest];
   return (
     <svg className="crest" viewBox="0 0 100 100" width={size} height={size} role="img" aria-label={c.name}>

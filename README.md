@@ -36,6 +36,6 @@ Espaço pausa. `1` a `4` mudam a velocidade. `C` troca a câmera. `G` liga o gol
 
 ## Dados
 
-Clubes, cidades, ginásios e elencos (nome, número e posição) seguem as páginas de equipes da [LNF](https://lnfoficial.com.br/equipes/) em dezembro de 2026. Força, idade, altura, valores e patrocinadores são criados pelo jogo; escudos são desenhos genéricos em cores aproximadas, sem fotos nem logotipos. O projeto não tem vínculo com a LNF nem com os clubes.
+Clubes, cidades, ginásios e elencos (nome, número e posição) seguem as páginas de equipes da [LNF](https://lnfoficial.com.br/equipes/) em dezembro de 2026. Força, idade, altura, valores e patrocinadores são criados pelo jogo; escudos são desenhos genéricos em cores aproximadas, sem fotos nem logotipos. Em Escudos, na tela inicial, a pessoa pode carregar as próprias imagens, que ficam só no aparelho dela. O projeto não tem vínculo com a LNF nem com os clubes.
 
 O APK usa uma chave de testes. Para a Play Store é preciso criar uma chave própria e guardá-la fora do repositório.
