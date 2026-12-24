@@ -1,0 +1,76 @@
+name: Futsal World
+
+on:
+  push:
+    branches: [main, 'claude/**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jogo-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - run: npm ci
+      - run: npm run android:sync
+      - name: Compilar APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk futsal-world.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: futsal-world-android, path: futsal-world.apk, if-no-files-found: error }
+
+  pc:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run pc:exe
+      - uses: actions/upload-artifact@v4
+        with: { name: futsal-world-windows, path: release/futsal-world-*.exe, if-no-files-found: error }
+
+  # Na main, os arquivos ficam em um link fixo: /releases/latest/download/<arquivo>
+  publicar:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [testes, android, pc]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: saida, merge-multiple: true }
+      - name: Atualizar a versão publicada
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          NOTAS="Gerado da main (${GITHUB_SHA::7}). Android: futsal-world.apk. Windows: futsal-world-pc.exe (sem instalar) ou futsal-world-instalador.exe."
+          if gh release view ultima >/dev/null 2>&1; then
+            gh release upload ultima saida/* --clobber
+            gh release edit ultima --notes "$NOTAS" --latest
+          else
+            gh release create ultima saida/* --target "$GITHUB_SHA" --title "Futsal World" --notes "$NOTAS" --latest
+          fi
