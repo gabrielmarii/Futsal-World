@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { CLUBS } from '../../data/clubs';
+import { CLUB, CLUBS } from '../../data/clubs';
+import { SQUADS } from '../../data/squads';
 import * as K from '../career';
 import { MatchSim } from '../match/sim';
-import { ovr } from '../players';
+import { makeSquad, ovr } from '../players';
+import { Rng } from '../rng';
 import { firstLeg, table, tiedAt, tieWinner } from '../season';
 import type { Career } from '../types';
 
@@ -21,8 +23,8 @@ describe('carreira', () => {
     const c = K.newCareer('Ana', 'magnus', 1);
     expect(c.divs.ouro).toHaveLength(16); expect(c.divs.prata).toHaveLength(16);
     for (const s of Object.values(c.squads)) {
-      expect(s.players).toHaveLength(14); expect(new Set(s.five).size).toBe(5);
-      expect(new Set(s.players.map((p) => p.num)).size).toBe(14);
+      expect(s.players).toHaveLength(SQUADS[s.clubId].length); expect(new Set(s.five).size).toBe(5);
+      expect(new Set(s.players.map((p) => p.num)).size).toBe(s.players.length);
       expect(s.players.find((p) => p.id === s.five[0])!.pos).toBe('GOL');
       expect(Math.max(...s.players.map((p) => ovr(p)))).toBeLessThan(96);
     }
@@ -74,7 +76,7 @@ describe('carreira', () => {
     c.money = 9e6;
     expect(K.buy(c, 'balsas', cheap.id)).toBeUndefined();
     expect(K.mySquad(c).players.some((p) => p.id === cheap.id)).toBe(true);
-    expect(c.squads.balsas.players).toHaveLength(14);
+    expect(c.squads.balsas.players).toHaveLength(SQUADS.balsas.length);
     c.offers = [{ id: 1, playerId: cheap.id, clubId: 'pato', value: 50_000 }];
     const before = c.money;
     expect(K.acceptOffer(c, 1)).toBeUndefined();
@@ -98,5 +100,18 @@ describe('carreira', () => {
     const res = ['magnus', 'pato', 'intelli', 'vasco', 'balsas'].map((id) => { const c = K.newCareer('Ana', id, 21); K.pickSponsor(c, 0); const a = c.money; playSeason(c); return [id, a, c.money]; });
     if (process.env.BAL) console.log(res);
     for (const [, a, b] of res as [string, number, number][]) { expect(b).toBeGreaterThan(-a); expect(b).toBeLessThan(a * 6); }
+  });
+});
+
+describe('elencos reais', () => {
+  it('todo clube tem elenco completo, sem repetir número nem nome', () => {
+    expect(Object.keys(SQUADS).sort()).toEqual(CLUBS.map((c) => c.id).sort());
+    for (const [id, s] of Object.entries(SQUADS)) {
+      const n = (p: string) => s.filter((x) => x.pos === p).length;
+      expect(s.length, id).toBeGreaterThanOrEqual(16); expect(s.length, id).toBeLessThanOrEqual(18);
+      expect(n('GOL'), id).toBeGreaterThanOrEqual(2); expect(n('FIX'), id).toBeGreaterThanOrEqual(2); expect(n('PIV'), id).toBeGreaterThanOrEqual(1);
+      let k = 1; const q = makeSquad(new Rng(1), CLUB[id], () => k++).players;
+      expect(new Set(q.map((x) => x.num)).size, id).toBe(s.length); expect(new Set(s.map((x) => x.name)).size, id).toBe(s.length);
+    }
   });
 });

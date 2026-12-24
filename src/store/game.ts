@@ -8,8 +8,9 @@ const KEY = 'futsal-world:carreira';
 export type Tab = 'central' | 'elenco' | 'mercado' | 'clube' | 'temporada';
 export type Screen = 'titulo' | 'nova' | 'amistoso' | 'hub' | 'pre' | 'partida';
 
+/** Saves da primeira versão tinham dois clubes que não jogaram a Silver 2026: viram os que entraram no lugar. */
 function load(): Career | null {
-  try { const c = JSON.parse(localStorage.getItem(KEY) ?? 'null'); return c?.version === 1 ? c : null; } catch { return null; }
+  try { const c = JSON.parse((localStorage.getItem(KEY) ?? 'null').replaceAll('esportefuturo', 'saomiguel').replaceAll('sorriso', 'lages')); return c?.version === 1 ? c : null; } catch { return null; }
 }
 interface State {
   career: Career | null; screen: Screen; tab: Tab; toast?: { text: string; bad: boolean; n: number }; match?: { sim: MatchSim; fixture?: Fixture };

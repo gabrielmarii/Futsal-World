@@ -1,5 +1,6 @@
 import { FIRST, LAST, NICK } from '../data/names';
 import type { Club } from '../data/clubs';
+import { SQUADS } from '../data/squads';
 import { Rng, clamp } from './rng';
 import type { Attrs, Look, Player, Pos, Squad, Tactic } from './types';
 
@@ -75,15 +76,16 @@ export const DEFAULT_TACTIC: Tactic = { formation: '3-1', press: 'meia', mentali
 
 export function makeSquad(r: Rng, club: Club, id: () => number, str = club.str): Squad {
   const players: Player[] = [];
-  const seen: Record<string, number> = {};
-  const names = new Set<string>();
-  for (const pos of SHAPE) {
-    const depth = seen[pos] = (seen[pos] ?? 0) + 1;
+  const seen: Record<string, number> = {}, names = new Set<string>();
+  const roster = SQUADS[club.id];
+  for (const x of roster ?? SHAPE.map((pos) => ({ pos, name: '', num: 0 }))) {
+    const { pos } = x, depth = seen[pos] = (seen[pos] ?? 0) + 1;
+    // a LNF não publica notas: a força vem do clube, com variação sorteada, e cai para os últimos da posição
     const drop = pos === 'ALA' ? (depth <= 2 ? 0 : depth <= 4 ? 3 : 7) : (depth - 1) * 3.5;
-    let p = makePlayer(r, id(), pos, str + 1.5 - drop + r.gauss() * 1.6);
-    while (names.has(p.name)) p = { ...p, name: `${r.pick(FIRST)} ${r.pick(LAST)}` };
+    const p = makePlayer(r, id(), pos, str + 1.5 - drop + r.gauss() * 1.6);
+    if (roster) { p.name = x.name; p.real = true; } else while (names.has(p.name)) p.name = `${r.pick(FIRST)} ${r.pick(LAST)}`;
     names.add(p.name);
-    p.num = freeNum(players, pos);
+    p.num = x.num && !players.some((q) => q.num === x.num) ? x.num : freeNum(players, pos);
     players.push(p);
   }
   const tactic: Tactic = { ...DEFAULT_TACTIC, formation: r.pick(['3-1', '3-1', '2-2', '4-0'] as const), press: r.pick(['alta', 'meia', 'meia', 'baixa'] as const) };

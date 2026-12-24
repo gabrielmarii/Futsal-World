@@ -31,7 +31,7 @@ export function MatchView() {
     const g2 = arena.current ? null : el.getContext('2d');
     const ro = new ResizeObserver(() => arena.current?.resize()); ro.observe(el);
     let raf = 0, last = performance.now(), acc = 0, seen = 0, ui = 0, mode = '', squeak = 0;
-    const buf: Frame[] = []; let rep: { at: number; frames: Frame[] } | undefined, repIn = -1, bigT: ReturnType<typeof setTimeout> | undefined;
+    const buf: Frame[] = []; let rep: { at: number; cam?: 1 | 2; frames: Frame[] } | undefined, repIn = -1, bigT: ReturnType<typeof setTimeout> | undefined;
     if (import.meta.env.DEV || location.hash === '#teste') (window as unknown as { __m: unknown }).__m = { m, arena: arena.current };
     const events = () => {
       while (seen < m.events.length) {
@@ -39,7 +39,7 @@ export function MatchView() {
         const txt = narrate(m, e);
         if (txt && !['troca', 'fora', 'bloqueio', 'desarme'].includes(e.type)) setLine(txt); else if (txt && live.current.speed <= 2) setLine(txt);
         if (BIG.includes(e.type)) { setBig(e); clearTimeout(bigT); bigT = setTimeout(() => setBig(null), e.type === 'gol' ? 3000 : 1900); }
-        if (e.type === 'gol') { cue(mine ? 'gol' : 'gol-contra'); arena.current?.bump(); navigator.vibrate?.(mine ? [60, 40, 140] : 60); if (live.current.speed <= 2 && arena.current) repIn = 1.5; } else if (e.type === 'defesa' || e.type === 'fora' || e.type === 'bloqueio') cue('uh');
+        if (e.type === 'gol') { cue(mine ? 'gol' : 'gol-contra'); arena.current?.bump(e.side); navigator.vibrate?.(mine ? [60, 40, 140] : 60); if (live.current.speed <= 2 && arena.current) repIn = 1.5; } else if (e.type === 'defesa' || e.type === 'fora' || e.type === 'bloqueio') cue('uh');
         else if (e.type === 'trave') cue('trave'); else if (['falta', 'penalti', 'tiro10', 'inicio', 'tempo'].includes(e.type)) cue('apito'); else if (e.type === 'intervalo' || e.type === 'prorrogacao') { cue('sirene'); } else if (e.type === 'fim') { cue('fim'); cue('sirene'); } else if (e.type === 'cobranca') cue(e.ok ? (mine ? 'gol' : 'gol-contra') : 'uh');
       }
     };
@@ -50,8 +50,11 @@ export function MatchView() {
       if (a) { a.mode = c; a.back = m.dir(me); a.marked = new Set(m.teams[me].court.filter((x) => m.ball.owner === x).map((x) => x.rp.p.id)); }
       if (repIn > 0 && !stop) { repIn -= dt; if (repIn <= 0) { rep = { at: 0, frames: buf.slice(-Math.round(1.5 * sp / STEP) - 85, -Math.round(1.5 * sp / STEP) + 14) }; repIn = -1; if (rep.frames.length < 20) rep = undefined; else { setReplay(true); a?.cut(); } } }
       if (rep) {
-        if (!stop) rep.at += dt / STEP * 0.62;
-        if (skip.current || rep.at >= rep.frames.length - 1) { rep = undefined; skip.current = false; setReplay(false); a?.cut(); } else a?.draw(mix(rep.frames[Math.floor(rep.at)], rep.frames[Math.floor(rep.at) + 1], rep.at % 1), dt * 0.62, 0.95, true);
+        // a jogada passa em ritmo de replay e desacelera no gol, já vista de trás da rede
+        const slow = rep.at > rep.frames.length - 40 ? 0.34 : 0.7, angle = rep.at > rep.frames.length - 46 ? 2 : 1;
+        if (angle !== rep.cam) { rep.cam = angle; a?.cut(); }
+        if (!stop) rep.at += dt / STEP * slow;
+        if (skip.current || rep.at >= rep.frames.length - 1) { rep = undefined; skip.current = false; setReplay(false); a?.cut(); } else a?.draw(mix(rep.frames[Math.floor(rep.at)], rep.frames[Math.floor(rep.at) + 1], rep.at % 1), stop ? 0 : dt * slow, 0.95, angle);
         return;
       }
       skip.current = false;

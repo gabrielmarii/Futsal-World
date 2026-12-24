@@ -39,9 +39,22 @@ const HAIRS = [
   'M28 38 C28 24 36 17 50 14 C58 4 70 14 66 20 C72 24 73 32 72 38 C68 28 62 26 50 26 C38 26 32 30 28 38 Z',
 ];
 /** Retrato desenhado a partir da aparência do jogador. */
-export function Face({ p, club, size = 56 }: { p: Pick<Player, 'look' | 'pos'>; club: string; size?: number }) {
+/** Atleta real: camisa com o número, em vez de um rosto que não seria o dele. */
+function Shirt({ num, a, b, size }: { num: number; a: string; b: string; size: number }) {
+  const n = parseInt(a.slice(1), 16), ink = (n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11 > 140 ? '#10131c' : '#ffffff';
+  return (
+    <svg className="face" viewBox="0 0 100 100" width={size} height={size} aria-hidden="true">
+      <path d="M34 12 L8 26 L16 50 L27 45 V94 H73 V45 L84 50 L92 26 L66 12 C62 22 38 22 34 12 Z" fill={a} stroke="#ffffff" strokeOpacity=".28" strokeWidth="1.5" />
+      <path d="M34 12 C38 22 62 22 66 12 L61 10 C58 16 42 16 39 10 Z M10.5 34 L16 50 L27 45 L24 37 L18 40 L15 32 Z M89.5 34 L84 50 L73 45 L76 37 L82 40 L85 32 Z" fill={b} />
+      <path d="M62 24 C68 44 68 70 64 94 H73 V45 Z" fill="#000" opacity=".12" />
+      <text x="50" y="70" textAnchor="middle" fontSize="42" fontWeight="800" fill={ink} fontFamily="Saira Condensed, sans-serif">{num}</text>
+    </svg>
+  );
+}
+export function Face({ p, club, size = 56 }: { p: Pick<Player, 'look' | 'pos' | 'num' | 'real'>; club: string; size?: number }) {
   const { skin, hair, hairColor, beard, brow, jaw } = p.look, s = SKIN[skin], h = HAIR[hairColor], [a, b] = CLUB[club].c;
   const shirt = p.pos === 'GOL' ? '#2fbf71' : a, neck = p.pos === 'GOL' ? '#14202c' : b, jw = [20, 22, 24][jaw];
+  if (p.real) return <Shirt num={p.num} a={shirt} b={neck} size={size} />;
   return (
     <svg className="face" viewBox="0 0 100 100" width={size} height={size} aria-hidden="true">
       <path d="M6 100 C8 80 24 75 38 72 H62 C76 75 92 80 94 100 Z" fill={shirt} />

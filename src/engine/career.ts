@@ -5,7 +5,7 @@ import { Rng, clamp } from './rng';
 import { buildSlots, compName, ensureFixtures, quickResult, roundRobin, STAGE_NAME, table, tieWinner, winnerOf } from './season';
 import type { Attrs, Career, Div, Fixture, News, Player, Pos, Squad, Training } from './types';
 
-export const MIN_SQUAD = 9, MAX_SQUAD = 18;
+export const MIN_SQUAD = 9, MAX_SQUAD = 22;
 export const divOf = (c: Pick<Career, 'divs'>, id: string): Div => (c.divs.ouro.includes(id) ? 'ouro' : 'prata');
 export const mySquad = (c: Career) => c.squads[c.clubId];
 export const today = (c: Career) => (c.slots[c.slotIndex] ?? c.slots[c.slots.length - 1]).date;

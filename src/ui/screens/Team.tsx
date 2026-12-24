@@ -92,6 +92,7 @@ export function PlayerCard({ p, club }: { p: Player; club: string }) {
         <dl><dt>Energia</dt><dd>{p.energy}%</dd><dt>Ânimo</dt><dd>{mood(p.morale)}</dd><dt>Rendimento</dt><dd>{Math.round(condition(p) * 100)}%</dd><dt>Pé</dt><dd>{p.foot === 'D' ? 'Direito' : 'Esquerdo'}</dd><dt>Idade</dt><dd>{p.age}</dd><dt>Altura</dt><dd>{(p.height / 100).toFixed(2).replace('.', ',')} m</dd></dl>
         <dl className="attrs">{keys.map((k) => <div key={k}><dt>{ATTR_NAME[k]}</dt><dd><Bar v={p.a[k]} label={ATTR_NAME[k]} tone={p.a[k] >= 80 ? 'g' : p.a[k] >= 65 ? 'b' : p.a[k] >= 50 ? 'y' : 'r'} />{p.a[k]}</dd></div>)}</dl>
       </div>
+      {p.real && <p className="dim">Nome, número e posição seguem a LNF 2026. Idade, altura, pé, atributos e valores são estimativas do jogo.</p>}
     </>
   );
 }

@@ -31,6 +31,8 @@ export interface Player {
   wage: number;
   contract: number;
   listed?: boolean;
+  /** Atleta real (nome, número e posição da LNF): aparece com a camisa, sem rosto inventado. */
+  real?: boolean;
 }
 
 export type Formation = '3-1' | '2-2' | '4-0';
