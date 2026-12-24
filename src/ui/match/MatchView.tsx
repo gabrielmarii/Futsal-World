@@ -5,9 +5,13 @@ import { BIG, narrate } from '../../engine/match/narration';
 import { MatchSim, STEP, type Ev, type RP, type Side } from '../../engine/match/sim';
 import { ovr } from '../../engine/players';
 import { useGame } from '../../store/game';
+import { usePlay } from '../../store/play';
 import { Bar, Crest, Face, Modal } from '../kit';
+import { nav } from '../nav';
 import { TacticPanel } from '../screens/Team';
 import { Arena, kits, snapshot, type CamMode, type Frame } from './arena';
+import { Controls, type Btn } from './controls';
+import { Help, Touch, Who } from './Pilot';
 
 const SPEEDS = [1, 2, 4, 8];
 const CAMS: [CamMode, string][] = [['tv', 'TV'], ['fundo', 'Fundo'], ['prancheta', 'Prancheta']];
@@ -21,8 +25,32 @@ export function MatchView() {
   const [, tick] = useReducer((x: number) => x + 1, 0);
   const [speed, setSpeed] = useState(2), [paused, setPaused] = useState(false), [cam, setCam] = useState<CamMode>('tv'), [panel, setPanel] = useState<Panel>(null);
   const [big, setBig] = useState<Ev | null>(null), [line, setLine] = useState('Os times estão em quadra.'), [replay, setReplay] = useState(false), [snd, setSnd] = useState(soundOn()), [pick, setPick] = useState<number | null>(null);
-  const live = useRef({ speed, paused, cam }); live.current = { speed, paused, cam };
-  const skip = useRef(false);
+  const { mode: way, level, helped, set: setWay } = usePlay(), pilot = way === 'jogador' && m.phase !== 'fim';
+  const [help, setHelp] = useState(pilot && !helped), [touch, setTouch] = useState(() => matchMedia('(pointer: coarse)').matches);
+  // quem joga vê a partida em tempo real
+  const live = useRef({ speed, paused, cam }); live.current = { speed: pilot ? 1 : speed, paused: paused || help, cam };
+  const skip = useRef(false), charge = useRef(-1), bar = useRef<HTMLElement>(null), replaying = useRef(false); replaying.current = replay;
+  const press = useCallback((b: Btn, down: boolean) => {
+    if (!m.pilot || live.current.paused) { charge.current = -1; return; }
+    if (replaying.current) { if (down) skip.current = true; return; }
+    const att = m.attacking;
+    if (b === 'b' && !down) { if (charge.current >= 0 && att) { m.command('chute', charge.current); navigator.vibrate?.(15); } charge.current = -1; return; }
+    if (!down) return;
+    if (b === 'a') m.command(att ? 'passe' : 'troca'); else if (b === 'b') { if (att) charge.current = 0; else m.command('bote'); } else if (att) m.command('drible');
+  }, [m]);
+  const [ctl] = useState(() => new Controls(press, () => { if (!document.querySelector('dialog[open]')) setPaused((p) => !p); }));
+  const playing = pilot && !paused && !help;
+  useEffect(() => { if (pilot) m.takeControl(me, level); else m.release(); charge.current = -1; tick(); }, [m, me, pilot, level]);
+  useEffect(() => {
+    if (!playing) return;
+    (document.activeElement as HTMLElement | null)?.blur(); setPanel(null);
+    nav.locked = () => !document.querySelector('dialog[open]');
+    const key = (e: KeyboardEvent) => { if (!nav.locked() || !ctl.key(e, e.type === 'keydown')) return; e.preventDefault(); e.stopImmediatePropagation(); if (e.type === 'keydown') setTouch(false); };
+    const finger = (e: PointerEvent) => { if (e.pointerType === 'touch') setTouch(true); };
+    const away = () => { ctl.clear(); if (document.hidden) setPaused(true); };
+    window.addEventListener('keydown', key, true); window.addEventListener('keyup', key, true); window.addEventListener('pointerdown', finger); window.addEventListener('blur', away); document.addEventListener('visibilitychange', away);
+    return () => { nav.locked = () => false; ctl.clear(); charge.current = -1; window.removeEventListener('keydown', key, true); window.removeEventListener('keyup', key, true); window.removeEventListener('pointerdown', finger); window.removeEventListener('blur', away); document.removeEventListener('visibilitychange', away); };
+  }, [playing, ctl]);
   const home = CLUB[m.teams[0].squad.clubId], away = CLUB[m.teams[1].squad.clubId], my = m.teams[me], col = kits(home, away);
 
   useEffect(() => {
@@ -31,8 +59,9 @@ export function MatchView() {
     const g2 = arena.current ? null : el.getContext('2d');
     const ro = new ResizeObserver(() => arena.current?.resize()); ro.observe(el);
     let raf = 0, last = performance.now(), acc = 0, seen = 0, ui = 0, mode = '', squeak = 0;
+    let had = false;
     const buf: Frame[] = []; let rep: { at: number; cam?: 1 | 2 | 3; hold?: number; frames: Frame[] } | undefined, repIn = -1, bigT: ReturnType<typeof setTimeout> | undefined;
-    if (import.meta.env.DEV || location.hash === '#teste') (window as unknown as { __m: unknown }).__m = { m, arena: arena.current };
+    if (import.meta.env.DEV || location.hash === '#teste') (window as unknown as { __m: unknown }).__m = { m, arena: arena.current, ctl };
     const events = () => {
       while (seen < m.events.length) {
         const e = m.events[seen++], mine = e.side === me;
@@ -47,7 +76,15 @@ export function MatchView() {
       raf = requestAnimationFrame(loop);
       const dt = Math.min(0.1, (t - last) / 1000); last = t;
       const { speed: sp, paused: stop, cam: c } = live.current, a = arena.current;
-      if (a) { a.mode = c; a.back = m.dir(me); a.marked = new Set(m.teams[me].court.filter((x) => m.ball.owner === x).map((x) => x.rp.p.id)); }
+      if (a) { a.mode = c; a.back = m.dir(me); a.play = !!m.pilot; a.aim = m.passTarget()?.rp.p.id ?? 0; a.marked = new Set(m.teams[me].court.filter((x) => (m.pilot ? m.pilot.active : m.ball.owner) === x).map((x) => x.rp.p.id)); }
+      if (m.pilot) {
+        if (ctl.poll(!stop && nav.locked())) setTouch(false);
+        const s = ctl.read(), back = m.dir(me), p = m.pilot;
+        [p.mx, p.my] = a?.fromEnd ? [back * s.y, -back * s.x] : [s.x, s.y]; p.sprint = s.sprint;
+        if (charge.current >= 0) { if (!m.attacking) charge.current = -1; else if (!stop) charge.current = Math.min(1, charge.current + dt / 0.9); }
+        if (bar.current) bar.current.style.transform = `scaleX(${Math.max(0, charge.current)})`;
+        if (m.attacking !== had) { had = m.attacking; tick(); }
+      }
       if (repIn > 0 && !stop) { repIn -= dt; if (repIn <= 0) { rep = { at: 0, frames: buf.slice(-Math.round(1.5 * sp / STEP) - 85, -Math.round(1.5 * sp / STEP) + 14) }; repIn = -1; if (rep.frames.length < 20) rep = undefined; else { setReplay(true); a?.cut(); } } }
       if (rep) {
         // a jogada passa em ritmo de replay e desacelera no gol, já vista de trás da rede
@@ -78,13 +115,13 @@ export function MatchView() {
     raf = requestAnimationFrame(loop);
     return () => { cancelAnimationFrame(raf); clearTimeout(bigT); ro.disconnect(); arena.current?.dispose(); arena.current = null; stopAmbience(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [m]);
+  }, [m, ctl]);
 
   const toEnd = useCallback(() => { m.finish(); setPaused(false); tick(); }, [m]);
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
       if (document.querySelector('dialog[open]')) return;
-      if (e.key === ' ' ) { e.preventDefault(); if (replay) skip.current = true; else setPaused((p) => !p); } else if (['1', '2', '3', '4'].includes(e.key)) setSpeed(SPEEDS[+e.key - 1]);
+      if (e.key === ' ' ) { e.preventDefault(); if (replay) skip.current = true; else setPaused((p) => !p); } else if (m.pilot && (e.key === 'v' || e.key === 'V')) setCam((x) => CAMS[(CAMS.findIndex((y) => y[0] === x) + 1) % 3][0]); else if (['1', '2', '3', '4'].includes(e.key)) setSpeed(SPEEDS[+e.key - 1]);
       else if (e.key === 'c' || e.key === 'C') setCam((x) => CAMS[(CAMS.findIndex((y) => y[0] === x) + 1) % 3][0]);
       else if (e.key === 'g' || e.key === 'G') m.setTactic(me, { flyGk: !m.teams[me].tactic.flyGk });
       else if (e.key === 't' || e.key === 'T') m.askTimeout(me);
@@ -99,7 +136,7 @@ export function MatchView() {
   const over = m.phase === 'fim', rest = m.phase === 'intervalo';
 
   return (
-    <div className={`match ${panel ? 'haspanel' : ''}`} style={{ '--h': col[0].shirt, '--a': col[1].shirt } as React.CSSProperties}>
+    <div className={`match ${panel ? 'haspanel' : ''} ${pilot ? 'pilot' : ''} ${playing ? 'playing' : ''}`} style={{ '--h': col[0].shirt, '--a': col[1].shirt } as React.CSSProperties}>
       <div className="stage">
         <canvas ref={cv} aria-label="Quadra ao vivo" />
         <div className="bug" aria-live="off">
@@ -109,9 +146,11 @@ export function MatchView() {
         {big && !replay && <div className={`banner ${big.type}`} style={{ '--b': col[big.side].shirt, '--bi': col[big.side].ink } as React.CSSProperties}><Banner m={m} e={big} /></div>}
         {replay && <button className="replay" onClick={() => { skip.current = true; }}>Replay <small>Pular</small></button>}
         <p className="line" aria-live="polite">{line}</p>
+        {playing && !replay && !rest && !over && <Who m={m} bar={bar} />}
+        {playing && touch && !replay && !rest && !over && <Touch ctl={ctl} press={press} attacking={m.attacking} />}
         <div className="ctl">
           <button className="ib" onClick={() => setPaused(!paused)} aria-label={paused ? 'Continuar' : 'Pausar'}><svg viewBox="0 0 24 24"><path d={paused ? 'M7 4 L20 12 L7 20 Z' : 'M6 4 H10 V20 H6 Z M14 4 H18 V20 H14 Z'} fill="currentColor" /></svg></button>
-          <div className="seg s">{SPEEDS.map((s) => <button key={s} className={s === speed ? 'on' : ''} aria-pressed={s === speed} onClick={() => setSpeed(s)}>{s}x</button>)}</div>
+          {pilot ? <button className="ib w" onClick={() => setHelp(true)}>Comandos</button> : <div className="seg s">{SPEEDS.map((s) => <button key={s} className={s === speed ? 'on' : ''} aria-pressed={s === speed} onClick={() => setSpeed(s)}>{s}x</button>)}</div>}
           <button className="ib w" onClick={() => setCam(CAMS[(CAMS.findIndex((x) => x[0] === cam) + 1) % 3][0])} aria-label="Trocar câmera"><svg viewBox="0 0 24 24"><path d="M3 7 H15 V17 H3 Z M15 11 L21 7 V17 L15 13 Z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /></svg>{CAMS.find((x) => x[0] === cam)![1]}</button>
           <button className="ib" onClick={() => { setSound(!snd); setSnd(!snd); }} aria-label={snd ? 'Desligar som' : 'Ligar som'}><svg viewBox="0 0 24 24"><path d={`M4 9 H8 L13 5 V19 L8 15 H4 Z ${snd ? 'M16 9 C18 11 18 13 16 15 M18.5 6.5 C22 10 22 14 18.5 17.5' : 'M17 9 L22 15 M22 9 L17 15'}`} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" /></svg></button>
         </div>
@@ -119,6 +158,7 @@ export function MatchView() {
 
       <div className="desk">
         <div className="quick">
+          <button className="btn way" onClick={() => { setWay({ mode: pilot ? 'tecnico' : 'jogador' }); setPaused(false); if (!pilot && !helped) setHelp(true); }}>{pilot ? 'Voltar a ser técnico' : 'Controlar jogadores'}</button>
           <button className={`btn ${my.tactic.flyGk ? 'on' : ''}`} aria-pressed={my.tactic.flyGk} onClick={() => { m.setTactic(me, { flyGk: !my.tactic.flyGk }); tick(); }}>Goleiro-linha</button>
           <button className="btn" disabled={my.timeouts <= 0 || my.wantTimeout || m.half > 2} onClick={() => { m.askTimeout(me); tick(); }}>{my.wantTimeout ? 'Tempo pedido' : my.timeouts > 0 && m.half <= 2 ? 'Pedir tempo' : 'Tempo já usado'}</button>
           {([['time', 'Trocas'], ['tatica', 'Tática'], ['lances', 'Lances'], ['numeros', 'Números']] as [Panel, string][]).map(([k, n]) => <button key={k} className={`btn t ${panel === k ? 'on' : ''}`} aria-expanded={panel === k} onClick={() => togglePanel(k)}>{n}</button>)}
@@ -134,7 +174,8 @@ export function MatchView() {
         </aside>}
       </div>
 
-      {rest && !replay && <Rest m={m} go={(t) => { m.resume(t); setPaused(false); tick(); }} />}
+      {help && <Help touch={touch} onClose={() => { setHelp(false); setWay({ helped: true }); }} />}
+      {rest && !replay && !help && <Rest m={m} go={(t) => { m.resume(t); setPaused(false); tick(); }} />}
       {over && !replay && <Over m={m} done={finishMatch} />}
     </div>
   );

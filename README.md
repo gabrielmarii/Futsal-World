@@ -5,6 +5,7 @@ Carreira de técnico de futsal para Android e PC. Você assume um clube da Liga 
 ## O que já tem
 
 - **Partida ao vivo** simulada jogador a jogador: cronômetro parado, trocas volantes, faltas acumuladas com tiro livre sem barreira a partir da sexta, expulsão de dois minutos, pedido de tempo, goleiro-linha, prorrogação e pênaltis. Três câmeras, replay do gol e som de ginásio.
+- **Modo jogador**: antes da partida, na carreira ou no amistoso, escolha entre técnico e jogador. No modo jogador você controla um atleta por vez, com passe na direção apontada, chute com força e canto, drible, bote e troca de marcador, em três dificuldades. Dá para alternar entre os modos na pausa.
 - **Carreira**: 32 clubes, 15 rodadas, mata-mata de ida e volta, Copa LNF, acesso e queda, várias temporadas, demissão e convites.
 - **Gestão**: escalação, tática, treino, mercado, contratos, patrocínio, ingresso, diretoria, torcida e entrevistas.
 - **Amistoso** entre dois clubes quaisquer.
@@ -27,10 +28,21 @@ O workflow **Futsal World** gera o APK e os `.exe` a cada pull request e publica
 
 Espaço pausa. `1` a `4` mudam a velocidade. `C` troca a câmera. `G` liga o goleiro-linha. `T` pede tempo. `F11` alterna a tela cheia no PC.
 
+No modo jogador:
+
+| Ação | Teclado | Controle | Toque |
+| --- | --- | --- | --- |
+| Mover | `WASD` ou setas | analógico esquerdo | polegar esquerdo |
+| Correr | `Shift` | RT ou RB | puxar além do círculo |
+| Passe / trocar de marcador | `J` ou `Z` | A | Passe / Trocar |
+| Chute (segurar dá força) / bote | `K` ou `X` | X ou B | Chute / Bote |
+| Drible | `L` ou `C` | Y | Drible |
+| Pausa / câmera | Espaço / `V` | Start | botões no alto |
+
 ## Organização
 
 - `src/engine/`: motor puro, sem tela. `match/sim.ts` é a partida, `season.ts` o calendário e as chaves, `career.ts` a carreira.
-- `src/ui/`: telas em React. `match/arena.ts` desenha o ginásio com three.js.
+- `src/ui/`: telas em React. `match/arena.ts` desenha o ginásio com three.js; `match/controls.ts` lê toque, teclado e controle.
 - `src/store/`: estado e salvamento automático, no próprio aparelho.
 - `android/`: app Android (Capacitor). `electron/`: janela de PC.
 
