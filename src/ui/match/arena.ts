@@ -6,7 +6,7 @@ import { crestFor3D } from '../../store/crests';
 import type { Agent, MatchSim } from '../../engine/match/sim';
 import type { Player } from '../../engine/types';
 import { HAIR, SKIN } from './looks';
-import { ROW, SIDES, STEP, Paint, chainLink, cornerFront, lampPoints, placeSigns, roof, tierBody, wallScreen, walls, width } from './gym';
+import { ROW, SIDES, awayBanner, awayFence, awaySector, STEP, Paint, chainLink, cornerFront, lampPoints, placeSigns, roof, tierBody, wallScreen, walls, width } from './gym';
 import { SEAT, VENUES, type Side3, type Side4, type Tier } from './venues';
 
 /**
@@ -265,16 +265,24 @@ export class Arena {
 
   private stands(home: Club, away: Club, low: boolean) {
     const v = VENUES[home.id], gap = low ? 0.95 : SEAT;
-    type Spot = [number, number, number, boolean];
+    /** Quem ocupa o lugar: casa, visitante ou segurança de colete. */
+    type Fan = 'casa' | 'visitante' | 'seguranca';
+    type Spot = [number, number, number, Fan];
     let spots: Spot[] = [], chairs: { m: THREE.Matrix4; c: string }[] = [];
     const o = new THREE.Object3D(), c = new THREE.Color(), groups = {} as Record<Side4, THREE.Group>;
     this.scene.add(this.far, this.near);
     for (const s of Object.keys(SIDES) as Side4[]) { const g = groups[s] = new THREE.Group(), p = SIDES[s]; g.position.set(p.x, 0, p.z); g.rotation.y = p.ry; g.updateMatrixWorld(); (s === 'frente' ? this.near : this.far).add(g); }
+    const zone = awaySector(v);
     const sit = (g: THREE.Object3D, t: Tier, side: Side3, x: number, y: number, z: number, row: number, turn = 0) => {
       const w = new THREE.Vector3(x, y, z).applyMatrix4(g.matrixWorld), col = t.seat?.(x, row, side);
       if (col) { o.position.copy(w); o.rotation.set(0, g.rotation.y + turn, 0); o.updateMatrix(); chairs.push({ m: o.matrix.clone(), c: col }); }
+      if (side === 'fundo' && t === zone.tier && x > zone.from - 0.9) {
+        // cordão vazio junto da divisória, com um segurança a cada três degraus
+        const guard = x < zone.from + 0.9; if (guard ? x < zone.from || x > zone.from + SEAT + 0.05 || row % 3 : Math.random() > 0.93) return;
+        spots.push([w.x, w.y, w.z, guard ? 'seguranca' : 'visitante']); return;
+      }
       if (Math.random() > (v.mosaic?.(side, x) ? 0.04 : t.crowd ?? v.crowd ?? (col ? 0.55 : 0.8))) return;
-      spots.push([w.x + (Math.random() - 0.5) * 0.12, w.y, w.z, side === 'fundo' && w.x > 15]);
+      spots.push([w.x + (Math.random() - 0.5) * 0.12, w.y, w.z, 'casa']);
     };
     const block = (side: Side4) => {
       const g = groups[side], w = width(v, side), p = new Paint();
@@ -303,6 +311,13 @@ export class Arena {
     };
     block('fundo'); block('esquerda'); block('direita'); corner(25, -14, 0, this.far); corner(-25, -14, Math.PI / 2, this.far);
     placeSigns(v, (s) => groups[s]);
+    const p = new Paint(), flagY = (zone.tier.y ?? 1) + 1.9; awayFence(p, v); groups.fundo.add(p.mesh(), awayBanner(v, away.name.toUpperCase(), away.c[0], lum(away.c[0]) > 0.35 ? '#10131c' : '#ffffff', crestFor3D(away.id)));
+    // bandeiras da torcida visitante
+    for (let i = 0; i < 3; i++) {
+      const row = Math.min(zone.tier.rows - 1, 1 + i * (v.sides.fundo!.length > 1 ? 1 : 3)), flag = new THREE.Group(), q = new Paint(); q.box(0.05, 2.4, 0.05, 0, 0.2, 0, '#d8d8d8');
+      away.c.forEach((k, j) => q.box(1.5, 0.32, 0.02, 0.78, 1.24 - j * 0.32, 0, k)); flag.add(q.mesh());
+      flag.position.set(zone.from + 2 + ((zone.to - zone.from - 4.5) * ((i * 2) % 3)) / 2, flagY + row * STEP, -(zone.tier.z ?? 0) - row * ROW); groups.fundo.add(flag); this.flags.push(flag);
+    }
     if (v.screen) this.board(home, away);
     if (v.screen === 'telao') this.hall(low); else { walls(v, (s) => groups[s]); roof(v, this.rig, this.near, low); wallScreen(v, this.panelTex!, (s) => groups[s]); }
     if (v.screen === 'telao' || v.screen === 'cubo') this.cube(home, v.screen === 'cubo');
@@ -318,10 +333,10 @@ export class Arena {
     if (!spots.length) return;
     const crowd = new THREE.InstancedMesh(geo, m, spots.length), heads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.13, 6, 5).translate(0, 0.82, 0), m, spots.length);
     o.rotation.set(0, 0, 0);
-    spots.forEach(([x, y, z, visitor], i) => {
+    spots.forEach(([x, y, z, who], i) => {
       o.position.set(x, y, z); o.updateMatrix(); crowd.setMatrixAt(i, o.matrix); heads.setMatrixAt(i, o.matrix);
-      const club = visitor ? away : home, k = Math.random();
-      crowd.setColorAt(i, c.set(k < 0.52 ? club.c[0] : k < 0.78 ? club.c[1] : ['#5b6684', '#a9b2c8', '#7c4a3a', '#31406b'][i % 4]).multiplyScalar(0.62 + Math.random() * 0.3));
+      const club = who === 'casa' ? home : away, k = Math.random() * (who === 'casa' ? 1 : 0.84);
+      crowd.setColorAt(i, who === 'seguranca' ? c.set('#d9f21c') : c.set(k < 0.52 ? club.c[0] : k < 0.78 ? club.c[1] : ['#5b6684', '#a9b2c8', '#7c4a3a', '#31406b'][i % 4]).multiplyScalar(0.62 + Math.random() * 0.3));
       heads.setColorAt(i, c.set(SKIN[Math.floor(Math.random() * 6)]).multiplyScalar(0.75));
     });
     crowd.frustumCulled = heads.frustumCulled = false; into.add(crowd, heads);
@@ -389,7 +404,7 @@ export class Arena {
   private panel?: HTMLCanvasElement; private panelTex?: THREE.CanvasTexture; private teams: Club[] = [];
   private score: [number, number] = [0, 0]; private page = 0;
   get hasPanel() { return this.hang; }
-  private hang = false;
+  private hang = false; private flags: THREE.Group[] = [];
   /** Atualiza o telão, quando o ginásio tem um. */
   setScore(a: number, b: number) { this.score = [a, b]; this.page = 0; this.pageT = 0; this.paint(); }
   private pageT = 0;
@@ -481,6 +496,7 @@ export class Arena {
     this.ball.position.set(f.bx, 0.19 + f.bz, -f.by); this.ball.rotation.z -= (f.bx - px) / 0.19; this.ball.rotation.x += (-f.by - pz) / 0.19;
     this.ballShadow.position.set(f.bx, 0.015, -f.by); this.ballShadow.scale.setScalar(1 + f.bz * 0.4);
     this.refs.forEach((r, i) => { r.root.position.x += (Math.max(-15, Math.min(15, f.bx * 0.8 + (i ? 3 : -3))) - r.root.position.x) * Math.min(1, dt * 1.4); });
+    this.flags.forEach((g, i) => { g.rotation.z = Math.sin(this.uni.t.value * 2.2 + i * 2) * 0.22; g.rotation.y = Math.sin(this.uni.t.value * 1.7 + i) * 0.35; });
     this.effects(f, dt, replay > 0); this.screen(dt); this.camera(f, dt, replay);
     this.r.render(this.scene, this.cam);
   }

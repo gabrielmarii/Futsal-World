@@ -121,6 +121,35 @@ function rail(p: Paint, w: number, y: number, z: number, c: string) {
   for (const h of [0.45, 0.9]) p.box(w, 0.05, 0.05, 0, y + h, z, c);
   for (let x = -w / 2; x <= w / 2 + 0.01; x += w / Math.round(w / 1.5)) p.box(0.06, 0.92, 0.06, x, y + 0.46, z, c);
 }
+/**
+ * Setor da torcida visitante: a ponta direita da lateral em frente às câmeras, depois da última escada.
+ * Os clubes não divulgam o lugar exato; é uma escolha do jogo, igual em todos os ginásios.
+ */
+export function awaySector(v: Venue) {
+  const t = v.sides.fundo![0], w = width(v, 'fundo'), last = Math.max(...(t.aisles ?? [])), from = last > 10 ? last + 0.75 : 14;
+  return { from, to: w / 2, tier: t };
+}
+/** Divisória em degraus entre a torcida da casa e a visitante. */
+export function awayFence(p: Paint, v: Venue) {
+  const { from, to, tier: t } = awaySector(v), y = (t.y ?? 1) + STEP / 2, z = -(t.z ?? 0), c = t.rail ?? '#c9ccd0';
+  for (const x of v.corners ? [from, to - 0.1] : [from]) {
+    const at = (row: number, up: number) => new THREE.Vector3(x, y + row * STEP + up, z - row * ROW), end = t.rows - 0.6;
+    for (const h of [0.35, 0.8, 1.25]) if (end > 0.5) p.bar(at(-0.4, h), at(end, h), 0.06, c);
+    for (let i = 0; i < t.rows; i++) p.bar(at(i, 0), at(i, 1.3), 0.06, c);
+  }
+}
+/** Faixa com o nome do visitante na grade do setor. */
+export function awayBanner(v: Venue, name: string, bg: string, ink: string, crest: CanvasImageSource | null | undefined) {
+  const { from, to, tier: t } = awaySector(v), w = to - from - 1, h = 0.95, S = 110, [c, g] = canvas(w * S, h * S), e = crest ? c.height * 0.9 : 0;
+  g.fillStyle = bg; g.fillRect(0, 0, c.width, c.height); g.fillStyle = ink; g.fillRect(0, 0, c.width, 5); g.fillRect(0, c.height - 5, c.width, 5);
+  g.font = `800 ${c.height * 0.72}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(name, c.width / 2 + e / 2, c.height * 0.54, c.width - e - 40);
+  if (crest) g.drawImage(crest, 14, c.height * 0.05, e, e);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ map: texture(c) })), z = -(t.z ?? 0);
+  m.position.set((from + to) / 2, t.railFloor ? 0.62 : (t.y ?? 1) + 0.6, z + (t.railFloor ? 0.82 : 0.64));
+  // sem arquibancada, a faixa vai na parede, acima da torcida
+  if ((t.y ?? 1) < 0.5) m.position.set(m.position.x, 2.7, 0.1 - depth(v, 'fundo')); return m;
+}
+
 /** Trecho curvo da frente de um anel recuado. */
 export function cornerFront(p: Paint, t: Tier, a0: number) {
   const r = (t.z ?? 0) - 0.55, y = t.y ?? 1; if (r < 0.4) return;
