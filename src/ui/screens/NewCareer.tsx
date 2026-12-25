@@ -14,8 +14,9 @@ export function NewCareer() {
   return (
     <div className="page newc" style={{ '--club': club.c[0], '--club2': club.c[1] } as React.CSSProperties}>
       <Backdrop />
-      <div className="phead"><button className="btn" onClick={() => go('titulo')}>Voltar</button><h1>Escolha o seu clube</h1>
+      <div className="phead"><button className="btn" onClick={() => go('titulo')}>Voltar</button><header className="lhead"><h1>{DIV_NAME[div]}</h1><b>2026</b></header>
         <div className="seg">{(['ouro', 'prata'] as Div[]).map((d) => <button key={d} className={d === div ? 'on' : ''} onClick={() => { setDiv(d); setId(CLUBS.find((c) => c.div === d)!.id); }}>{DIV_NAME[d]}</button>)}</div></div>
+      <h2>Escolha o seu clube</h2>
       <div className="ngrid">
         <div className="clubs">{CLUBS.filter((c) => c.div === div).map((c) => <button key={c.id} className={`clubt ${c.id === id ? 'on' : ''}`} aria-pressed={c.id === id} onClick={() => setId(c.id)}><Crest id={c.id} size={54} /><b>{c.name}</b><small>{c.city}, {c.uf}</small></button>)}</div>
         <form className="panel sign" onSubmit={(e) => { e.preventDefault(); start(name, id); }}>

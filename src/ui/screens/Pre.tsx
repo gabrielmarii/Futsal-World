@@ -4,11 +4,12 @@ import * as K from '../../engine/career';
 import { MatchSim } from '../../engine/match/sim';
 import { bestFive, makeSquad, strength } from '../../engine/players';
 import { Rng } from '../../engine/rng';
-import { tiedAt } from '../../engine/season';
+import { DIV_NAME, tiedAt } from '../../engine/season';
 import type { Squad } from '../../engine/types';
 import { useGame } from '../../store/game';
 import { Backdrop } from '../App';
 import { Bar, Crest, day } from '../kit';
+import { Poster, decisive } from '../liga';
 import { ModePick } from '../match/Pilot';
 import { stageLine } from './Central';
 import { Court, FORMS, PRESSES } from './Team';
@@ -21,8 +22,9 @@ export function Pre() {
   const people = K.attendance(c, f);
   const begin = () => play(new MatchSim({ home, away, seed: (c.seed ^ (c.season * 7907 + c.slotIndex * 65537)) | 0, user: f.home === c.clubId ? 0 : 1, tied: tiedAt(c, f) }), f);
   return (
-    <div className="page pre"><Backdrop />
+    <div className={`page pre ${decisive(f.stage) ? 'gold' : ''}`}><Backdrop />
       <div className="phead"><button className="btn" onClick={() => go('hub')}>Voltar</button><div><h1>{stageLine(f)}</h1><p className="dim">{day(c.slots[c.slotIndex].date, { weekday: 'long', day: 'numeric', month: 'long' })}, {CLUB[f.home].arena}. Público esperado: {people.toLocaleString('pt-BR')}</p></div></div>
+      {decisive(f.stage) && <Poster clubs={[f.home, f.away]} word={f.stage === 'final' ? 'Final' : 'Semifinal'} over={`${f.comp === 'copa' ? 'Copa LNF' : DIV_NAME[f.div ?? 'ouro']} ${c.season}`} under={f.leg ? (f.leg === 1 ? 'Jogo de ida' : 'Jogo de volta') : 'Jogo único'} />}
       <Versus a={home} b={away} />
       <div className="row end foot"><ModePick /><button className="btn" onClick={() => { setTab('elenco'); go('hub'); }}>Mudar o time</button><button className="cta big" data-first="" onClick={begin}>Entrar em quadra</button></div>
     </div>

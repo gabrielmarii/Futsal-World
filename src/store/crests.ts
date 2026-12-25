@@ -7,6 +7,8 @@ import { CLUB } from '../data/clubs';
  * Pacote: arquivo JSON { "escudos": { "<id do clube>": "<https://... ou data:image/...>" } }.
  */
 const DB = 'futsal-world', STORE = 'escudos', SIDE = 256;
+/** Além dos clubes, o pacote pode trazer a marca da liga. */
+const LEAGUE = 'lnf';
 type Imgs = Record<string, HTMLImageElement>;
 /** `auto`: andamento do pacote que veio junto com o jogo, quando a pessoa usa uma versão particular com ele. */
 export const useCrests = create<{ imgs: Imgs; auto?: { done: number; total: number; failed: string[] } }>(() => ({ imgs: {} }));
@@ -61,14 +63,14 @@ async function pull(list: [string, string][], progress: (done: number, total: nu
   const failed: string[] = [], queue = [...list]; let done = 0; progress(0, list.length);
   await Promise.all(Array.from({ length: 4 }, async () => {
     for (let x = queue.shift(); x; x = queue.shift()) {
-      try { await fetchCrest(x[0], x[1]); } catch { failed.push(CLUB[x[0]].name); }
+      try { await fetchCrest(x[0], x[1]); } catch { failed.push(CLUB[x[0]]?.name ?? 'Liga Nacional'); }
       progress(++done, list.length);
     }
   }));
   return failed;
 }
 const parse = (text: string) => Object.entries((JSON.parse(text) as { escudos: Record<string, unknown> }).escudos)
-  .filter((x): x is [string, string] => !!CLUB[x[0]] && typeof x[1] === 'string' && /^(https:\/\/|data:image\/)/.test(x[1]));
+  .filter((x): x is [string, string] => (!!CLUB[x[0]] || x[0] === LEAGUE) && typeof x[1] === 'string' && /^(https:\/\/|data:image\/)/.test(x[1]));
 
 /** O jogo publicado não traz escudos.json; numa versão particular ele fica ao lado do index.html e é carregado sozinho. */
 let running = false;

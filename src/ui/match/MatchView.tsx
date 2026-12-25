@@ -7,6 +7,7 @@ import { ovr } from '../../engine/players';
 import { useGame } from '../../store/game';
 import { usePlay } from '../../store/play';
 import { Bar, Crest, Face, Modal } from '../kit';
+import { ScoreCard } from '../liga';
 import { nav } from '../nav';
 import { TacticPanel } from '../screens/Team';
 import { Arena, kits, snapshot, type CamMode, type Frame } from './arena';
@@ -209,7 +210,7 @@ export function Stats({ m }: { m: MatchSim }) {
 }
 function Head({ m }: { m: MatchSim }) {
   const [a, b] = m.teams;
-  return <div className="res"><span><Crest id={a.squad.clubId} size={62} />{CLUB[a.squad.clubId].name}</span><strong>{a.score} x {b.score}{a.pens.length > 0 && <small>{a.pens.filter(Boolean).length} x {b.pens.filter(Boolean).length} nos pênaltis</small>}</strong><span><Crest id={b.squad.clubId} size={62} />{CLUB[b.squad.clubId].name}</span></div>;
+  return <ScoreCard big home={a.squad.clubId} away={b.squad.clubId} score={[a.score, b.score]} pens={a.pens.length > 0 ? [a.pens.filter(Boolean).length, b.pens.filter(Boolean).length] : undefined} />;
 }
 function Rest({ m, go }: { m: MatchSim; go: (t: 'cobrar' | 'motivar' | 'acalmar') => void }) {
   const next = m.half === 1 ? 'Intervalo' : m.half === 2 ? 'Vai ter prorrogação' : 'Virada de lado na prorrogação';

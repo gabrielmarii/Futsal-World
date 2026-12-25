@@ -6,6 +6,7 @@ import { STAGE_NAME, compName, firstLeg, table } from '../../engine/season';
 import type { Fixture, News, Training } from '../../engine/types';
 import { useGame } from '../../store/game';
 import { Bar, Crest, Face, Modal, day } from '../kit';
+import { Trophy, decisive } from '../liga';
 
 export const stageLine = (f: Pick<Fixture, 'comp' | 'div' | 'stage' | 'leg' | 'round'>) => `${compName(f)}, ${f.stage === 'fase' ? `rodada ${f.round}` : `${STAGE_NAME[f.stage].toLowerCase()}${f.leg ? (f.leg === 1 ? ' (ida)' : ' (volta)') : ''}`}`;
 
@@ -23,9 +24,9 @@ export function Central() {
   return (
     <div className="hub">
       {f ? (
-        <button className="tile play" data-first="" onClick={() => go('pre')}>
-          <span className="ptxt"><h2>Jogar partida</h2><b>{day(slot.date, { weekday: 'long', day: 'numeric', month: 'long' })}</b><span>{stageLine(f)}</span><small>{CLUB[f.home].arena}{one?.score ? `. Ida: ${CLUB[one.home].short} ${one.score[0]} x ${one.score[1]} ${CLUB[one.away].short}` : ''}</small></span>
-          <span className="vs"><span><Crest id={f.home} size={78} />{CLUB[f.home].name}</span><i>x</i><span><Crest id={f.away} size={78} />{CLUB[f.away].name}</span></span>
+        <button className={`tile play ${decisive(f.stage) ? 'gold' : ''}`} data-first="" onClick={() => go('pre')}>
+          <span className="ptxt"><h2>{f.stage === 'final' ? 'Jogar a final' : f.stage === 'semi' ? 'Jogar a semifinal' : 'Jogar partida'}</h2><b>{day(slot.date, { weekday: 'long', day: 'numeric', month: 'long' })}</b><span>{stageLine(f)}</span><small>{CLUB[f.home].arena}{one?.score ? `. Ida: ${CLUB[one.home].short} ${one.score[0]} x ${one.score[1]} ${CLUB[one.away].short}` : ''}</small></span>
+          <span className="vs"><span><Crest id={f.home} size={78} />{CLUB[f.home].name}</span>{decisive(f.stage) ? <Trophy /> : <i>x</i>}<span><Crest id={f.away} size={78} />{CLUB[f.away].name}</span></span>
         </button>
       ) : (
         <button className="tile play" data-first="" onClick={() => act((d) => K.closeSlot(d))}>

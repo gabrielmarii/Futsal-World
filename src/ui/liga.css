@@ -1,0 +1,48 @@
+/* identidade da Liga Nacional: placares, cartazes e taça */
+:root{--placar:#0d151d;--laranja:#e59a35;--dourado:#dcb550;--num:"Kanit","Arial Black",sans-serif;--slab:"Rokkitt","Rockwell",serif}
+.score{display:grid;gap:4px;min-width:0;container-type:inline-size}
+.scl{display:flex;justify-content:center;align-items:center;gap:8px;font:600 17px/1.1 var(--disp);text-transform:uppercase;text-align:center}.scl i{font:600 14px/1 var(--disp);text-transform:none;padding:3px 6px;border-radius:3px;color:#071233}.scl .v{background:var(--ok)}.scl .e{background:#b3c0ea}.scl .d{background:var(--mal)}
+.scb{display:grid;grid-template-columns:14px minmax(0,1.15fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.15fr) 14px;gap:6px;align-items:center;height:78px;padding:0 9px;border:6px solid transparent;border-radius:12px;background:linear-gradient(var(--placar),var(--placar)) padding-box,linear-gradient(180deg,#1f4fe8 8%,#e9c63a 52%,var(--laranja) 78%) border-box}
+.score.ouro .scb{background:linear-gradient(var(--placar),var(--placar)) padding-box,var(--laranja) border-box}
+.scb small{writing-mode:vertical-rl;transform:rotate(180deg);font:500 11px/14px var(--body);color:#fff;text-transform:uppercase;white-space:nowrap;text-align:center}
+.scb small.long{font-size:9.5px;letter-spacing:-.01em}.score.big small.long{font-size:12px}
+.scc{height:46px;border-radius:11px;overflow:hidden;display:grid;place-items:center;min-width:0}.scc .crest{width:min(150%,86px);height:auto;aspect-ratio:1;margin:-30px 0}.scc img.crest{transform:translateY(7%)}
+.scb b{font:italic 800 clamp(30px,13cqw,44px)/1 var(--num);color:var(--laranja);text-align:center;font-variant-numeric:tabular-nums}.scb b:nth-of-type(1){box-shadow:7px 0 0 -6px #ffffffb0}
+.scp{text-align:center;font-size:14px;color:var(--sub)}
+.score.big{width:min(520px,100%);margin:auto}.score.big .scb{height:112px;border-width:8px}.score.big .scc{height:72px}.score.big .scc .crest{width:min(150%,124px)}.score.big .scb b{font-size:clamp(40px,14cqw,66px)}.score.big .scb small{font-size:13px}
+.scores{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:16px 18px}.score.mine .scb{box-shadow:0 0 0 3px #fff}
+.rounds{display:flex;align-items:center;justify-content:center;gap:16px}.rounds h2{min-width:8ch;text-align:center}.rounds .btn{width:48px;padding:0;font-size:26px}
+
+.trophy{display:block;height:auto}.lmark{flex:none;object-fit:contain}svg.lmark{width:42px}
+.lhead{display:flex;align-items:center;gap:18px;position:relative;isolation:isolate;overflow:hidden;border-radius:6px;padding:12px 22px;background:radial-gradient(90% 200% at 80% 0,#2f63e6,#0f2f96 45%,#071a55)}
+.lhead h1{font-size:clamp(34px,6vw,76px);line-height:.86;text-transform:uppercase;letter-spacing:-.01em;background:linear-gradient(180deg,#eaf3ff,#8fb9f5);-webkit-background-clip:text;background-clip:text;color:transparent}.lhead b{font:italic 800 clamp(28px,4.4vw,56px)/1 var(--num);color:var(--laranja)}.lhead .lmark{margin-left:auto}.lhead img.lmark{background:#fff;border-radius:8px;padding:5px}
+
+.poster{position:relative;isolation:isolate;overflow:hidden;border-radius:6px;padding:20px 18px 22px;display:grid;justify-items:center;gap:4px;text-align:center;container-type:inline-size}
+.poster.preto{background:radial-gradient(70% 90% at 50% 40%,#3a2b10,#120d06 62%,#080603)}.poster.laranja{background:radial-gradient(60% 80% at 50% 38%,#ffd486,#e07f22 42%,#8c3d0a 78%,#3f1803)}
+.plines{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.pover{font:800 20px/1.1 var(--disp);letter-spacing:.06em;text-transform:uppercase;color:var(--dourado)}.laranja .pover{color:#3a1602}
+.pmid{display:flex;justify-content:center;align-items:center;gap:clamp(6px,4cqw,44px)}.pmid .trophy{width:clamp(74px,15cqw,122px);filter:drop-shadow(0 8px 18px #0009)}.pmid .crest{width:clamp(70px,18cqw,144px);height:auto;aspect-ratio:1;object-fit:contain;margin-bottom:40px;filter:drop-shadow(0 6px 12px #000a)}
+.pword{font:900 min(116px,calc(150cqw / var(--n)))/.8 var(--slab);letter-spacing:.01em;text-transform:uppercase;color:#edeae2;margin-top:-52px;z-index:1;text-shadow:0 3px 16px #000b}.laranja .pword{font-family:var(--num);font-style:normal;font-weight:800;font-size:min(92px,calc(125cqw / var(--n)));line-height:1;margin-top:-34px;background:linear-gradient(180deg,#fff3bd 15%,#ffd34f 55%,#f0a22a);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 3px 10px #3f1803)}
+.punder{font:600 20px/1.2 var(--disp);color:#f1d27c;margin-top:8px}.laranja .punder{color:#ffe9b0}
+.poster .scores{width:100%;margin-top:14px;grid-template-columns:repeat(2,minmax(0,340px));justify-content:center}
+.pathh{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+
+/* chave: borda azul e laranja; semifinal e final em preto e dourado */
+.brk section h3{text-transform:uppercase}
+.tie{border:3px solid transparent;border-radius:9px;background:linear-gradient(var(--placar),var(--placar)) padding-box,linear-gradient(180deg,#1f4fe8 5%,#e9c63a 60%,var(--laranja)) border-box}.tie b{font:italic 800 20px/1 var(--num);color:var(--laranja);min-width:20px}.tie.me{box-shadow:0 0 0 2px #fff}
+.brk .gold h3{color:var(--dourado)}.brk .gold .tie{background:linear-gradient(#171106,#0c0904) padding-box,var(--dourado) border-box}.brk .gold .tie b{color:var(--dourado)}
+
+/* central e pré-jogo em dia de decisão */
+.play.gold{background:radial-gradient(70% 120% at 72% 40%,#4a3612,#171006 60%,#0a0703);box-shadow:inset 0 0 0 2px #dcb55080}button.play.gold:hover{background:radial-gradient(70% 120% at 72% 40%,#62481a,#20170a 60%,#0f0b05)}.play.gold::after{border-color:#dcb55059}.play.gold h2{color:#f4dc94}.play.gold .ptxt small{color:#e6d9b8}.play.gold .vs i{display:none}.play.gold .vs .trophy{width:64px}
+.page.gold{--club:#8a6420;background:#0b0804}.page.gold .panel{background:#1a1308e6;box-shadow:inset 0 0 0 1px #dcb55040}
+.bug{border:3px solid transparent;border-radius:8px;background:linear-gradient(var(--placar),var(--placar)) padding-box,linear-gradient(180deg,#1f4fe8 5%,#e9c63a 58%,var(--laranja)) border-box}.bugt strong{font-family:var(--num);font-style:italic;color:var(--laranja)}
+
+/* escolha de clube: mosaico azul da liga */
+.newc{background:radial-gradient(80% 60% at 60% 10%,#2b5fe0,#0d2c8c 45%,#061442)}.newc .clubt{background:#ffffff14;box-shadow:inset 0 0 0 1px #ffffff1f;border-radius:12px}.newc .clubt:hover{background:#ffffff26}.newc .clubt.on{background:#fff;color:#0a1a4a}.newc .clubt.on small{color:#39497f}
+
+@media(max-height:560px) and (orientation:landscape){.lhead{padding:6px 14px}.score.big .scb{height:84px}.score.big .scc{height:52px}.pmid .trophy{width:62px}.pmid .crest{width:76px;margin-bottom:22px}.pword{font-size:min(70px,calc(150cqw / var(--n)));margin-top:-34px}.laranja .pword{font-size:min(60px,calc(125cqw / var(--n)));margin-top:-22px}.poster{padding:12px}.play.gold .vs .trophy{width:44px}}
+@media(max-width:820px) and (orientation:portrait){.lhead{padding:12px 14px;gap:10px}.lhead img.lmark{width:52px;height:52px}.lhead svg.lmark{width:32px}.poster .scores{grid-template-columns:minmax(0,340px)}.newc .phead .lhead{order:-1;width:100%}}
+.page>.poster{flex:none;width:100%;max-width:1300px;margin:0 auto;padding:12px 18px 16px}.pre .pmid .trophy{width:84px}.pre .pmid .crest{width:100px;margin-bottom:30px}.pre .pword{font-size:min(84px,calc(150cqw / var(--n)));margin-top:-40px}
+@media(max-height:560px) and (orientation:landscape){.pre .pmid .trophy{width:54px}.pre .pmid .crest{width:64px;margin-bottom:18px}.pre .pword{font-size:58px;margin-top:-28px}}
+.season{grid-template-columns:minmax(0,1fr)}
+.pre.gold .foot{background:linear-gradient(#0b080400,#0b0804 35%);padding-top:14px}

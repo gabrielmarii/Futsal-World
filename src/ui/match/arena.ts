@@ -149,8 +149,8 @@ function courtTexture(home: Club) {
 function boardTexture(home: Club, away: Club) {
   const c = document.createElement('canvas'); c.width = 2048; c.height = 64;
   const g = c.getContext('2d')!;
-  const own = [, crestFor3D(home.id), , , crestFor3D(away.id)];
-  const xs: [string, string, string][] = [['FUTSAL WORLD', '#0b1c4a', '#ffd02e'], [home.name.toUpperCase(), home.c[0], lum(home.c[0]) > 0.35 ? '#10131c' : '#fff'], ['QUADRA FORTE', '#f4f6fa', '#1447d4'], ['CAFÉ SERRANO', '#5a2d16', '#ffe9c4'], [away.name.toUpperCase(), away.c[0], lum(away.c[0]) > 0.35 ? '#10131c' : '#fff'], ['BANCO PRUMO', '#0c8f7a', '#fff']];
+  const own = [, crestFor3D(home.id), crestFor3D('lnf'), , crestFor3D(away.id)];
+  const xs: [string, string, string][] = [['FUTSAL WORLD', '#0b1c4a', '#ffd02e'], [home.name.toUpperCase(), home.c[0], lum(home.c[0]) > 0.35 ? '#10131c' : '#fff'], ['LIGA NACIONAL', '#0353f5', '#ffffff'], ['CAFÉ SERRANO', '#5a2d16', '#ffe9c4'], [away.name.toUpperCase(), away.c[0], lum(away.c[0]) > 0.35 ? '#10131c' : '#fff'], ['BANCO PRUMO', '#0c8f7a', '#fff']];
   const w = 2048 / xs.length;
   xs.forEach(([t, b, f], i) => { g.fillStyle = b; g.fillRect(i * w, 0, w, 64); g.fillStyle = f; g.font = '800 44px "Saira Condensed", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; const e = own[i], room = w - (e ? 88 : 24), tw = Math.min(room, g.measureText(t).width); g.fillText(t, i * w + w / 2 + (e ? 32 : 0), 35, room); if (e) g.drawImage(e, i * w + w / 2 - tw / 2 - 32, 4, 56, 56); });
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; return t;
